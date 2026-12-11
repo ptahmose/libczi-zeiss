@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 #include <libCZIApi.h>
 #include <limits>
+#include <memory>
 
 namespace
 {
@@ -31,6 +32,29 @@ TEST(CZIAPI_Utility, ParseDimBounds)
     EXPECT_EQ(bounds.size[0], 3);
     EXPECT_EQ(bounds.start[1], 7);
     EXPECT_EQ(bounds.size[1], 4);
+}
+
+TEST(CZIAPI_Utility, ParseCoordinateReportsAndClearsDiagnostics)
+{
+    CoordinateInterop coordinate{};
+    char buffer[64]{};
+    ExceptionInfoInterop* exception = nullptr;
+    ErrorInfoInterop error{buffer, sizeof(buffer), 0, nullptr, &exception};
+    EXPECT_EQ(libCZI_Utility_ParseCoordinate("Z1 Z2", &coordinate, &error), LibCZIApi_ErrorCode_InvalidArgument);
+    const std::unique_ptr<ExceptionInfoInterop, decltype(&libCZI_Free)> record(exception, libCZI_Free);
+    EXPECT_GT(error.message_length, 0u);
+    EXPECT_NE(buffer[0], '\0');
+    ASSERT_NE(record, nullptr);
+    ASSERT_EQ(record->kind, ExceptionInfoKind::StringParse);
+    ASSERT_EQ(record->size, sizeof(StringParseExceptionInfoInterop));
+    const auto* parse = reinterpret_cast<const StringParseExceptionInfoInterop*>(record.get());
+    EXPECT_EQ(parse->reason, StringParseExceptionReason::DuplicateDimension);
+    EXPECT_GE(parse->chars_parsed, 0);
+
+    ASSERT_EQ(libCZI_Utility_ParseCoordinate("Z1", &coordinate, &error), LibCZIApi_ErrorCode_OK);
+    EXPECT_EQ(error.message_length, 0u);
+    EXPECT_STREQ(buffer, "");
+    EXPECT_EQ(exception, nullptr);
 }
 
 TEST(CZIAPI_Utility, UpdateCoordinate)

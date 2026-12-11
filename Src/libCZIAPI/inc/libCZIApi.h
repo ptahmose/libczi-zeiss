@@ -28,6 +28,9 @@
 
 #include <cstdint>
 
+// Status-returning entry points accept an optional final ErrorInfoInterop pointer.
+// See ErrorInfoInterop for the diagnostic outputs and their ownership.
+
 /// Release the memory - this function is to be used for freeing memory allocated by the libCZIApi-library
 /// (and returned to the caller).
 ///
@@ -38,23 +41,26 @@ EXTERNALLIBCZIAPI_API(void) libCZI_Free(void* data);
 ///
 /// \param          size    The size of the memory block to be allocated in bytes.
 /// \param [out]    data    If successful, a pointer to the allocated memory is put here. The memory must be freed using 'libCZI_Free'.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_AllocateMemory(std::uint64_t size, void** data);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_AllocateMemory(std::uint64_t size, void** data, ErrorInfoInterop* error_info = nullptr);
 
 /// Get version information about the libCZIApi-library.
 ///
 /// \param [out] version_info    If successful, the version information is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_GetLibCZIVersionInfo(LibCZIVersionInfoInterop* version_info);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_GetLibCZIVersionInfo(LibCZIVersionInfoInterop* version_info, ErrorInfoInterop* error_info = nullptr);
 
 /// Get information about the build of the libCZIApi-library.
 ///
 /// \param [out] build_info  If successful, the build information is put here. Note that all strings must be freed by the caller (using 'libCZI_Free').
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_GetLibCZIBuildInformation(LibCZIBuildInformationInterop* build_info);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_GetLibCZIBuildInformation(LibCZIBuildInformationInterop* build_info, ErrorInfoInterop* error_info = nullptr);
 
 // ****************************************************************************************************
 // CZI-reader functions begin here
@@ -62,9 +68,10 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_GetLibCZIBuildInformation(LibCZ
 /// Create a new CZI-reader object.
 ///
 /// \param [out] reader_object If the operation is successful, a handle to the newly created reader object is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateReader(CziReaderObjectHandle* reader_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateReader(CziReaderObjectHandle* reader_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Instruct the specified reader-object to open a CZI-document. The 'open_info' parameter contains
 /// a handle to a stream-object which is used to read the document.
@@ -75,16 +82,17 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateReader(CziReaderObjectHan
 ///                               Pass nullptr to skip diagnostics.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderOpen(CziReaderObjectHandle reader_object, const ReaderOpenInfoInterop* open_info, ErrorInfoInterop* error_info);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderOpen(CziReaderObjectHandle reader_object, const ReaderOpenInfoInterop* open_info, ErrorInfoInterop* error_info = nullptr);
 
 /// Get information about the file-header of the CZI document. The information is put into the 'file_header_info_interop' structure.
 /// This file_header_info_interop structure contains the GUID of the CZI document and the version levels of CZI.
 ///
 /// \param          reader_object               The reader object.
 /// \param [out]    file_header_info_interop    If successful, the retrieved information is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetFileHeaderInfo(CziReaderObjectHandle reader_object, FileHeaderInfoInterop* file_header_info_interop);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetFileHeaderInfo(CziReaderObjectHandle reader_object, FileHeaderInfoInterop* file_header_info_interop, ErrorInfoInterop* error_info = nullptr);
 
 /// Reads the sub-block identified by the specified index. If there is no sub-block present (for the
 /// specified index) then the function returns 'LibCZIApi_ErrorCode_OK', but the 'sub_block_object' 
@@ -93,18 +101,20 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetFileHeaderInfo(CziRead
 /// \param          reader_object       The reader object.
 /// \param          index               Index of the sub-block.
 /// \param [out]    sub_block_object    If successful, a handle to the sub-block object is put here; otherwise 'kInvalidObjectHandle'.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderReadSubBlock(CziReaderObjectHandle reader_object, std::int32_t index, SubBlockObjectHandle* sub_block_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderReadSubBlock(CziReaderObjectHandle reader_object, std::int32_t index, SubBlockObjectHandle* sub_block_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Get statistics about the sub-blocks in the CZI-document. This function provides a simple version of the statistics, the
 /// information retrieved does not include the per-scene statistics.
 ///
 /// \param          reader_object   The reader object.
 /// \param [out]    statistics      If non-null, the simple statistics will be put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetStatisticsSimple(CziReaderObjectHandle reader_object, SubBlockStatisticsInterop* statistics);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetStatisticsSimple(CziReaderObjectHandle reader_object, SubBlockStatisticsInterop* statistics, ErrorInfoInterop* error_info = nullptr);
 
 /// Get extended statistics about the sub-blocks in the CZI-document. This function provides a more detailed version of the statistics,
 /// including the per-scene statistics. Note that the statistics is of variable size, and the semantic is as follows:
@@ -123,9 +133,10 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetStatisticsSimple(CziRe
 /// \param [out]    statistics                              If non-null, the statistics will be put here.
 /// \param [in,out] number_of_per_channel_bounding_boxes    On input, it gives the number of elements that can be put into the 'per_scenes_bounding_boxes' array.
 ///                                                         On output, it gives the number of elements which are available.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetStatisticsEx(CziReaderObjectHandle reader_object, SubBlockStatisticsInteropEx* statistics, std::int32_t* number_of_per_channel_bounding_boxes);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetStatisticsEx(CziReaderObjectHandle reader_object, SubBlockStatisticsInteropEx* statistics, std::int32_t* number_of_per_channel_bounding_boxes, ErrorInfoInterop* error_info = nullptr);
 
 /// Get "pyramid-statistics" about the CZI-document. This function provides a JSON-formatted string which contains information about the pyramid.
 /// The JSON-schema is as follows:
@@ -148,24 +159,28 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetStatisticsEx(CziReader
 /// \param          reader_object              The reader object.
 /// \param [out]    pyramid_statistics_as_json If successful, a pointer to a JSON-formatted string is placed here. The caller 
 ///                                             is responsible for freeing this memory (by calling libCZI_Free).
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetPyramidStatistics(CziReaderObjectHandle reader_object, char** pyramid_statistics_as_json);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetPyramidStatistics(CziReaderObjectHandle reader_object, char** pyramid_statistics_as_json, ErrorInfoInterop* error_info = nullptr);
 
 /// Create a metadata-segment object from the reader-object. The metadata-segment object can be used to retrieve the XML-metadata of the CZI-document.
 ///
 /// \param          reader_object           The reader object.
 /// \param [out]    metadata_segment_object If successful, a handle to the metadata-segment object is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetMetadataSegment(CziReaderObjectHandle reader_object, MetadataSegmentObjectHandle* metadata_segment_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetMetadataSegment(CziReaderObjectHandle reader_object, MetadataSegmentObjectHandle* metadata_segment_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Get the number of attachments available.
 ///
 /// \param          reader_object           The reader object.
 /// \param [out]    count                   The number of available attachments is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetAttachmentCount(CziReaderObjectHandle reader_object, std::int32_t* count);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetAttachmentCount(CziReaderObjectHandle reader_object, std::int32_t* count, ErrorInfoInterop* error_info = nullptr);
 
 /// Get information about the attachment at the specified index. The information is put into the 'attachment_info_interop' structure.
 /// If the index is not valid, then the function returns 'LibCZIApi_ErrorCode_IndexOutOfRange'.
@@ -173,9 +188,10 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetAttachmentCount(CziRea
 /// \param          reader_object           The reader object.
 /// \param          index                   The index of the attachment to query information for.
 /// \param [out]    attachment_info_interop If successful, the retrieved information is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetAttachmentInfoFromDirectory(CziReaderObjectHandle reader_object, std::int32_t index, AttachmentInfoInterop* attachment_info_interop);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetAttachmentInfoFromDirectory(CziReaderObjectHandle reader_object, std::int32_t index, AttachmentInfoInterop* attachment_info_interop, ErrorInfoInterop* error_info = nullptr);
 
 /// Read the attachment with the specified index and create an attachment object representing it. If the specified index
 /// is invalid, then the returned attachment-object handle will have the value 'kInvalidObjectHandle'.
@@ -183,16 +199,19 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderGetAttachmentInfoFromDire
 /// \param       index                      The index of the attachment to get.
 /// \param [out] attachment_object          If successful and index is valid, a handle representing the attachment object is put here. If the index is
 ///                                         invalid, then the handle will have the value 'kInvalidObjectHandle'.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \returns  An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderReadAttachment(CziReaderObjectHandle reader_object, std::int32_t index, AttachmentObjectHandle* attachment_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderReadAttachment(CziReaderObjectHandle reader_object, std::int32_t index, AttachmentObjectHandle* attachment_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Release the specified reader-object. On successful release, the handle and all copies of its value
 /// are invalid and must not be used or released again.
 ///
 /// \param  reader_object   The reader object.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseReader(CziReaderObjectHandle reader_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseReader(CziReaderObjectHandle reader_object, ErrorInfoInterop* error_info = nullptr);
 
 // CZI-reader functions end here
 // ****************************************************************************************************
@@ -203,18 +222,20 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseReader(CziReaderObjectHa
 /// Get the number of available stream classes.
 ///
 /// \param [out] count The number of available stream classes it put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_GetStreamClassesCount(std::int32_t* count);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_GetStreamClassesCount(std::int32_t* count, ErrorInfoInterop* error_info = nullptr);
 
 /// Get information about the stream class at the specified index.
 ///
 /// \param          index                   Zero-based index of the stream class to query information about.
 /// \param [out]    input_stream_class_info If successful, information about the stream class is put here. Note that the strings in the structure
 ///                                         must be freed (by the caller) using 'libCZI_Free'.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_GetStreamClassInfo(std::int32_t index, InputStreamClassInfoInterop* input_stream_class_info);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_GetStreamClassInfo(std::int32_t index, InputStreamClassInfoInterop* input_stream_class_info, ErrorInfoInterop* error_info = nullptr);
 
 /// Create an input stream object of the specified type, using the specified JSON-formatted property bag and
 /// the specified file identifier as input.
@@ -223,9 +244,10 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_GetStreamClassInfo(std::int32_t
 /// \param          creation_property_bag   JSON formatted string (containing additional parameters for the stream creation) in UTF8-encoding.
 /// \param          stream_identifier       The filename (or, more generally, a URI of some sort) identifying the file to be opened in UTF8-encoding.                                        
 /// \param [out]    stream_object           If successful, a handle representing the newly created stream object is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code that indicates whether the operation is successful or not.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateInputStream(const char* stream_class_name, const char* creation_property_bag, const char* stream_identifier, InputStreamObjectHandle* stream_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateInputStream(const char* stream_class_name, const char* creation_property_bag, const char* stream_identifier, InputStreamObjectHandle* stream_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Create an input stream object for a file identified by its filename, which is given as a wide string. Note that wchar_t on
 /// Windows is 16-bit wide, and on Unix-like systems it is 32-bit wide.
@@ -234,17 +256,21 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateInputStream(const char* s
 ///                                 is a string with 16-bit code units, and on Unix-like systems it is typically a string with 32-bit code units.
 ///                 
 /// \param  [out]   stream_object   The output stream object that will hold the created stream.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \return         An error-code that indicates whether the operation is successful or not. Non-positive values indicates successful, positive values
 ///                 indicates unsuccessful operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateInputStreamFromFileWide(const wchar_t* filename, InputStreamObjectHandle* stream_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateInputStreamFromFileWide(const wchar_t* filename, InputStreamObjectHandle* stream_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Create an input stream object for a file identified by its filename, which is given as an UTF8-encoded string.
 /// 
 /// \param  [in]    filename        Filename of the file which is to be opened (in UTF8 encoding).
 /// \param  [out]   stream_object   The output stream object that will hold the created stream.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \return         An error-code that indicates whether the operation is successful or not. Non-positive values indicates successful, positive values
 ///                 indicates unsuccessful operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateInputStreamFromFileUTF8(const char* filename, InputStreamObjectHandle* stream_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateInputStreamFromFileUTF8(const char* filename, InputStreamObjectHandle* stream_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Create an input stream object which is using externally provided functions for operation
 /// and reading the data. Please refer to the documentation of
@@ -252,18 +278,20 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateInputStreamFromFileUTF8(c
 ///
 /// \param          external_input_stream_struct    Structure containing the information about the externally provided functions.
 /// \param [out]    stream_object                   If successful, the handle to the newly created input stream object is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateInputStreamFromExternal(const ExternalInputStreamStructInterop* external_input_stream_struct, InputStreamObjectHandle* stream_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateInputStreamFromExternal(const ExternalInputStreamStructInterop* external_input_stream_struct, InputStreamObjectHandle* stream_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Release the specified input stream object. On successful release, the handle and all copies of its
 /// value are invalid and must not be used or released again. This function only decrements the
 /// underlying object's usage count; the object and its resources are released when the count reaches zero.
 ///
 /// \param  stream_object   The input stream object.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseInputStream(InputStreamObjectHandle stream_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseInputStream(InputStreamObjectHandle stream_object, ErrorInfoInterop* error_info = nullptr);
 
 // Stream functions end here
 // ****************************************************************************************************
@@ -277,17 +305,19 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseInputStream(InputStreamO
 ///
 /// \param          sub_block_object The sub-block object.
 /// \param [out]    bitmap_object    If successful, the handle to the newly created bitmap object is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_SubBlockCreateBitmap(SubBlockObjectHandle sub_block_object, BitmapObjectHandle* bitmap_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_SubBlockCreateBitmap(SubBlockObjectHandle sub_block_object, BitmapObjectHandle* bitmap_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Get Information about the sub-block.
 ///
 /// \param       sub_block_object The sub-block object.
 /// \param [out] sub_block_info   If successful, information about the sub-block object is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_SubBlockGetInfo(SubBlockObjectHandle sub_block_object, SubBlockInfoInterop* sub_block_info);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_SubBlockGetInfo(SubBlockObjectHandle sub_block_object, SubBlockInfoInterop* sub_block_info, ErrorInfoInterop* error_info = nullptr);
 
 /// Copy the raw data from the specified sub-block object to the specified memory buffer. The value of the 'size' parameter
 /// on input is the size of the buffer pointed to by 'data'. On output, the value of 'size' is the actual size of the data. At most
@@ -301,17 +331,19 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_SubBlockGetInfo(SubBlockObjectH
 /// \param          type                The type - 0 for "pixel-data", 1 for "sub-block metadata".
 /// \param [in,out] size                On input, the size of the memory block pointed to by 'data', on output the actual size of the available data.
 /// \param [out]    data                Pointer where the data is to be copied to. At most the initial content of 'size' bytes are copied.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_SubBlockGetRawData(SubBlockObjectHandle sub_block_object, std::int32_t type, std::uint64_t* size, void* data);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_SubBlockGetRawData(SubBlockObjectHandle sub_block_object, std::int32_t type, std::uint64_t* size, void* data, ErrorInfoInterop* error_info = nullptr);
 
 /// Release the specified sub-block object. On successful release, the handle and all copies of its value
 /// are invalid and must not be used or released again.
 ///
 /// \param  sub_block_object The sub block object to be released.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseSubBlock(SubBlockObjectHandle sub_block_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseSubBlock(SubBlockObjectHandle sub_block_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Get information about the sub-block with the specified index. The information is put into the 'sub_block_info_interop' structure.
 /// If the index is not valid, then the function returns 'LibCZIApi_ErrorCode_IndexOutOfRange'.
@@ -319,9 +351,10 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseSubBlock(SubBlockObjectH
 /// \param          reader_object           The reader object.
 /// \param          index                   The index of the attachment to query information for.
 /// \param [out]    sub_block_info_interop  If successful, the retrieved information is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_TryGetSubBlockInfoForIndex(CziReaderObjectHandle reader_object, std::int32_t index, SubBlockInfoInterop* sub_block_info_interop);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_TryGetSubBlockInfoForIndex(CziReaderObjectHandle reader_object, std::int32_t index, SubBlockInfoInterop* sub_block_info_interop, ErrorInfoInterop* error_info = nullptr);
 
 // sub-block functions end here
 // ****************************************************************************************************
@@ -332,8 +365,10 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_TryGetSubBlockInfoForIndex(CziR
 /// Get information about the specified attachment object.
 /// \param attachment_object            The attachment object.
 /// \param [out]    attachment_info     Information about the attachment.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \returns     An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_AttachmentGetInfo(AttachmentObjectHandle attachment_object, AttachmentInfoInterop* attachment_info);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_AttachmentGetInfo(AttachmentObjectHandle attachment_object, AttachmentInfoInterop* attachment_info, ErrorInfoInterop* error_info = nullptr);
 
 /// Copy the raw data from the specified attachment object to the specified memory buffer. The value of the 'size' parameter
 /// on input is the size of the buffer pointed to by 'data'. On output, the value of 'size' is the actual size of the data. At most
@@ -342,17 +377,19 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_AttachmentGetInfo(AttachmentObj
 /// \param          attachment_object   The attachment object.
 /// \param [in,out] size                On input, the size of the memory block pointed to by 'data', on output the actual size of the available data.
 /// \param [out]    data                Pointer where the data is to be copied to. At most the initial content of 'size' bytes are copied.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_AttachmentGetRawData(AttachmentObjectHandle attachment_object, std::uint64_t* size, void* data);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_AttachmentGetRawData(AttachmentObjectHandle attachment_object, std::uint64_t* size, void* data, ErrorInfoInterop* error_info = nullptr);
 
 /// Release the specified attachment object. On successful release, the handle and all copies of its value
 /// are invalid and must not be used or released again.
 ///
 /// \param  attachment_object The attachment object to be released.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseAttachment(AttachmentObjectHandle attachment_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseAttachment(AttachmentObjectHandle attachment_object, ErrorInfoInterop* error_info = nullptr);
 
 // attachment functions end here
 // ****************************************************************************************************
@@ -364,9 +401,10 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseAttachment(AttachmentObj
 ///
 /// \param          bitmap_object The bitmap object.
 /// \param [out]    bitmap_info   If successful, information about the bitmap object is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_BitmapGetInfo(BitmapObjectHandle bitmap_object, BitmapInfoInterop* bitmap_info);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_BitmapGetInfo(BitmapObjectHandle bitmap_object, BitmapInfoInterop* bitmap_info, ErrorInfoInterop* error_info = nullptr);
 
 /// Locks the bitmap object. Once the bitmap is locked, the pixel data can be accessed. Memory access to the
 /// pixel data must only occur while the bitmap is locked. The lock must be released by calling 'libCZI_BitmapUnlock'.
@@ -375,16 +413,18 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_BitmapGetInfo(BitmapObjectHandl
 ///
 /// \param          bitmap_object The bitmap object.
 /// \param [out]    lockInfo      If successful, information about how to access the pixel data is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_BitmapLock(BitmapObjectHandle bitmap_object, BitmapLockInfoInterop* lockInfo);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_BitmapLock(BitmapObjectHandle bitmap_object, BitmapLockInfoInterop* lockInfo, ErrorInfoInterop* error_info = nullptr);
 
 /// Unlock the bitmap object. Once the bitmap is unlocked, the pixel data must not be accessed anymore.
 ///
 /// \param  bitmap_object The bitmap object.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_BitmapUnlock(BitmapObjectHandle bitmap_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_BitmapUnlock(BitmapObjectHandle bitmap_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Copy the pixel data from the specified bitmap object to the specified memory buffer. The specified
 /// destination bitmap must have same width, height and pixel type as the source bitmap.
@@ -395,18 +435,20 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_BitmapUnlock(BitmapObjectHandle
 /// \param          pixel_type    The pixel type.
 /// \param          stride        The stride (given in bytes).
 /// \param [out]    ptr           Pointer to the memory location where the bitmap is to be copied to.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns A LibCZIApiErrorCode.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_BitmapCopyTo(BitmapObjectHandle bitmap_object, std::uint32_t width, std::uint32_t height, std::int32_t pixel_type, std::uint32_t stride, void* ptr);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_BitmapCopyTo(BitmapObjectHandle bitmap_object, std::uint32_t width, std::uint32_t height, std::int32_t pixel_type, std::uint32_t stride, void* ptr, ErrorInfoInterop* error_info = nullptr);
 
 /// Release the specified bitmap object.
 /// It is a fatal error trying to release a bitmap object that is still locked.
 /// On successful release, the handle and all copies of its value are invalid; do not use or release them again.
 ///
 /// \param  bitmap_object The bitmap object.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseBitmap(BitmapObjectHandle bitmap_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseBitmap(BitmapObjectHandle bitmap_object, ErrorInfoInterop* error_info = nullptr);
 
 // bitmap functions end here
 // ****************************************************************************************************
@@ -420,25 +462,28 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseBitmap(BitmapObjectHandl
 ///
 /// \param          metadata_segment_object The metadata segment object.
 /// \param [out]    metadata_as_xml_interop If successful, the XML-metadata information is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_MetadataSegmentGetMetadataAsXml(MetadataSegmentObjectHandle metadata_segment_object, MetadataAsXmlInterop* metadata_as_xml_interop);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_MetadataSegmentGetMetadataAsXml(MetadataSegmentObjectHandle metadata_segment_object, MetadataAsXmlInterop* metadata_as_xml_interop, ErrorInfoInterop* error_info = nullptr);
 
 /// Create a CZI-document-information object from the specified metadata-segment object.
 ///
 /// \param          metadata_segment_object The metadata segment object.
 /// \param [in,out] czi_document_info       If successful, a handle to the newly created CZI-document-info object is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_MetadataSegmentGetCziDocumentInfo(MetadataSegmentObjectHandle metadata_segment_object, CziDocumentInfoHandle* czi_document_info);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_MetadataSegmentGetCziDocumentInfo(MetadataSegmentObjectHandle metadata_segment_object, CziDocumentInfoHandle* czi_document_info, ErrorInfoInterop* error_info = nullptr);
 
 /// Release the specified metadata-segment object. On successful release, the handle and all copies of its value
 /// are invalid and must not be used or released again.
 ///
 /// \param  metadata_segment_object The metadata-segment object to be released.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseMetadataSegment(MetadataSegmentObjectHandle metadata_segment_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseMetadataSegment(MetadataSegmentObjectHandle metadata_segment_object, ErrorInfoInterop* error_info = nullptr);
 
 // MetadataSegment functions end here
 // ****************************************************************************************************
@@ -459,17 +504,19 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseMetadataSegment(Metadata
 ///
 /// \param          czi_document_info           The CZI-document-info object.
 /// \param [out]    general_document_info_json  If successful, the general document information is put here. Note that the data must be freed using 'libCZI_Free' by the caller.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CziDocumentInfoGetGeneralDocumentInfo(CziDocumentInfoHandle czi_document_info, void** general_document_info_json);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CziDocumentInfoGetGeneralDocumentInfo(CziDocumentInfoHandle czi_document_info, void** general_document_info_json, ErrorInfoInterop* error_info = nullptr);
 
 /// Get scaling information from the specified czi-document information object. The information gives the size of an image pixels.
 ///
 /// \param          czi_document_info           Handle to the CZI-document-info object from which the scaling information will be retrieved.
 /// \param [out]    scaling_info_interop        If successful, the scaling information is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns        An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CziDocumentInfoGetScalingInfo(CziDocumentInfoHandle czi_document_info, ScalingInfoInterop* scaling_info_interop);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CziDocumentInfoGetScalingInfo(CziDocumentInfoHandle czi_document_info, ScalingInfoInterop* scaling_info_interop, ErrorInfoInterop* error_info = nullptr);
 
 /// Retrieve the set of dimensions for which "dimension info" data is available. The argument 'available_dimensions_count' indicates the number of
 /// elements available, and this should be 'kMaxDimensionCount+1' at least. If the number of available dimensions is insufficient, the function will
@@ -479,35 +526,39 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CziDocumentInfoGetScalingInfo(C
 /// \param          czi_document_info           The CZI-document-info object.
 /// \param          available_dimensions_count  Number of elements available in the 'available_dimensions' array.
 /// \param [in,out] available_dimensions        If successful, the available dimensions are put here. The list is terminated with a value of 'kInvalidDimensionIndex'.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CziDocumentInfoGetAvailableDimension(CziDocumentInfoHandle czi_document_info, std::uint32_t available_dimensions_count, std::uint32_t* available_dimensions);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CziDocumentInfoGetAvailableDimension(CziDocumentInfoHandle czi_document_info, std::uint32_t available_dimensions_count, std::uint32_t* available_dimensions, ErrorInfoInterop* error_info = nullptr);
 
 /// Get the display-settings from the document's XML-metadata. The display-settings are returned in the form of an object,
 /// for which a handle is returned.
 ///
 /// \param          czi_document_info       The CZI-document-info object.
 /// \param [in,out] display_settings_handle If successful, a handle to the display-settings object is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CziDocumentInfoGetDisplaySettings(CziDocumentInfoHandle czi_document_info, DisplaySettingsHandle* display_settings_handle);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CziDocumentInfoGetDisplaySettings(CziDocumentInfoHandle czi_document_info, DisplaySettingsHandle* display_settings_handle, ErrorInfoInterop* error_info = nullptr);
 
 /// Get the dimension information from the document's XML-metadata. The information is returned as a JSON-formatted string.
 ///
 /// \param          czi_document_info       Handle to the CZI-document-info object from which the dimension information will be retrieved.
 /// \param          dimension_index         Index of the dimension.
 /// \param [out]    dimension_info_json     If successful, the information is put here as JSON format. Note that the data must be freed using 'libCZI_Free' by the caller.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns        An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CziDocumentInfoGetDimensionInfo(CziDocumentInfoHandle czi_document_info, std::uint32_t dimension_index, void** dimension_info_json);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CziDocumentInfoGetDimensionInfo(CziDocumentInfoHandle czi_document_info, std::uint32_t dimension_index, void** dimension_info_json, ErrorInfoInterop* error_info = nullptr);
 
 /// Release the specified CZI-document-info object. On successful release, the handle and all copies of its value
 /// are invalid and must not be used or released again.
 ///
 /// \param  czi_document_info The CZI-document-info object.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseCziDocumentInfo(CziDocumentInfoHandle czi_document_info);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseCziDocumentInfo(CziDocumentInfoHandle czi_document_info, ErrorInfoInterop* error_info = nullptr);
 
 // CziDocumentInfo functions end here
 // ****************************************************************************************************
@@ -523,9 +574,11 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseCziDocumentInfo(CziDocum
 /// \param          overwrite               Indicates whether the file should be overwritten.
 /// \param [out]    output_stream_object    The output stream object that will hold the created stream.
 /// 
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \return         An error-code that indicates whether the operation is successful or not. Non-positive values indicates successful, positive values
 ///                 indicates unsuccessful operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateOutputStreamForFileWide(const wchar_t* filename, bool overwrite, OutputStreamObjectHandle* output_stream_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateOutputStreamForFileWide(const wchar_t* filename, bool overwrite, OutputStreamObjectHandle* output_stream_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Create an input stream object for a file identified by its filename, which is given as an UTF8 - encoded string.
 /// 
@@ -533,18 +586,21 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateOutputStreamForFileWide(c
 /// \param          overwrite               Indicates whether the file should be overwritten.
 /// \param [out]    output_stream_object    The output stream object that will hold the created stream.
 /// 
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \return         An error-code that indicates whether the operation is successful or not. Non-positive values indicates successful, positive values
 ///                 indicates unsuccessful operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateOutputStreamForFileUTF8(const char* filename, bool overwrite, OutputStreamObjectHandle* output_stream_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateOutputStreamForFileUTF8(const char* filename, bool overwrite, OutputStreamObjectHandle* output_stream_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Release the specified output stream object. On successful release, the handle and all copies of its
 /// value are invalid and must not be used or released again. This function only decrements the
 /// underlying object's usage count; the object and its resources are released when the count reaches zero.
 ///
 /// \param  output_stream_object   The output stream object.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseOutputStream(OutputStreamObjectHandle output_stream_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseOutputStream(OutputStreamObjectHandle output_stream_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Create an output stream object which is using externally provided functions for operation
 /// and writing the data. Please refer to the documentation of
@@ -552,9 +608,10 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseOutputStream(OutputStrea
 ///
 /// \param          external_output_stream_struct    Structure containing the information about the externally provided functions.
 /// \param [out]    output_stream_object             If successful, the handle to the newly created output stream object is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateOutputStreamFromExternal(const ExternalOutputStreamStructInterop* external_output_stream_struct, OutputStreamObjectHandle* output_stream_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateOutputStreamFromExternal(const ExternalOutputStreamStructInterop* external_output_stream_struct, OutputStreamObjectHandle* output_stream_object, ErrorInfoInterop* error_info = nullptr);
 
 // Outputstream functions end here
 // ****************************************************************************************************
@@ -572,9 +629,10 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateOutputStreamFromExternal(
 ///
 /// \param [out] writer_object If the operation is successful, a handle to the newly created writer object is put here.
 /// \param       options       A JSON-formatted zero-terminated string (in UTF8-encoding) containing options for the writer creation.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateWriter(CziWriterObjectHandle* writer_object, const char* options);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateWriter(CziWriterObjectHandle* writer_object, const char* options, ErrorInfoInterop* error_info = nullptr);
 
 /// Initializes the writer object with the specified output stream object. The options string is a JSON-formatted string, here
 /// is an example:
@@ -591,25 +649,28 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateWriter(CziWriterObjectHan
 /// \param [out] writer_object If the operation is successful, a handle to the newly created writer object is put here.
 /// \param       output_stream_object The output stream object to be used for writing the CZI data.
 /// \param       parameters       A JSON-formatted zero-terminated string (in UTF8-encoding) containing options for the writer initialization.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_WriterCreate(CziWriterObjectHandle writer_object, OutputStreamObjectHandle output_stream_object, const char* parameters);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_WriterCreate(CziWriterObjectHandle writer_object, OutputStreamObjectHandle output_stream_object, const char* parameters, ErrorInfoInterop* error_info = nullptr);
 
 /// Add the specified sub-block to the writer object. The sub-block information is provided in the 'add_sub_block_info_interop' structure.
 ///
 /// \param  writer_object               The writer object.
 /// \param  add_sub_block_info_interop  Information describing the sub-block to be added.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_WriterAddSubBlock(CziWriterObjectHandle writer_object, const AddSubBlockInfoInterop* add_sub_block_info_interop);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_WriterAddSubBlock(CziWriterObjectHandle writer_object, const AddSubBlockInfoInterop* add_sub_block_info_interop, ErrorInfoInterop* error_info = nullptr);
 
 /// Add the specified attachment to the writer object. The attachment is provided in the 'add_attachment_info_interop' structure.
 ///
 /// \param  writer_object               The writer object.
 /// \param  add_attachment_info_interop Information describing the attachment to be added.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_WriterAddAttachment(CziWriterObjectHandle writer_object, const AddAttachmentInfoInterop* add_attachment_info_interop);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_WriterAddAttachment(CziWriterObjectHandle writer_object, const AddAttachmentInfoInterop* add_attachment_info_interop, ErrorInfoInterop* error_info = nullptr);
 
 // TODO(JBL): EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_WriterGetPreparedMetadata(CziWriterObjectHandle writer_object, CziMetadataBuilderHandle* metadata_builder, const PrepareMetadataInfoInterop* prepare_metadata_info_interop);
 
@@ -617,26 +678,29 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_WriterAddAttachment(CziWriterOb
 ///
 /// \param  writer_object               Handle to the writer object to which the metadata will be added.
 /// \param  write_metadata_info_interop Information describing the metadata to be added.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_WriterWriteMetadata(CziWriterObjectHandle writer_object, const WriteMetadataInfoInterop* write_metadata_info_interop);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_WriterWriteMetadata(CziWriterObjectHandle writer_object, const WriteMetadataInfoInterop* write_metadata_info_interop, ErrorInfoInterop* error_info = nullptr);
 
 /// Finalizes the CZI (i.e. writes out the final directory-segments) and closes the file.
 /// Note that this method must be called explicitly in order to get a valid CZI - calling 'libCZI_ReleaseWriter' without
 /// a prior call to this method will close the file immediately without finalization.
 ///
 /// \param  writer_object   Handle to the writer object that is to be closed.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_WriterClose(CziWriterObjectHandle writer_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_WriterClose(CziWriterObjectHandle writer_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Release the specified writer object. On successful release, the handle and all copies of its value
 /// are invalid and must not be used or released again.
 ///
 /// \param  writer_object Handle to the writer object that is to be released.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseWriter(CziWriterObjectHandle writer_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseWriter(CziWriterObjectHandle writer_object, ErrorInfoInterop* error_info = nullptr);
 
 // CziWriter functions end here
 // ****************************************************************************************************
@@ -649,8 +713,10 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseWriter(CziWriterObjectHa
 /// \param reader_object            A handle representing the reader-object.
 /// \param accessor_object [out]    If the operation is successful, a handle to the newly created single-channel-scaling-tile-accessor is put here.
 /// 
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateSingleChannelTileAccessor(CziReaderObjectHandle reader_object, SingleChannelScalingTileAccessorObjectHandle* accessor_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateSingleChannelTileAccessor(CziReaderObjectHandle reader_object, SingleChannelScalingTileAccessorObjectHandle* accessor_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Gets the size information of the specified tile accessor based on the region of interest and zoom factor.
 /// 
@@ -659,8 +725,10 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateSingleChannelTileAccessor
 /// \param  zoom                A floating-point value representing the zoom factor.
 /// \param  size [out]          The size of the tile accessor. It contains width and height information.            
 /// 
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_SingleChannelTileAccessorCalcSize(SingleChannelScalingTileAccessorObjectHandle accessor_object, const IntRectInterop* roi, float zoom, IntSizeInterop* size);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_SingleChannelTileAccessorCalcSize(SingleChannelScalingTileAccessorObjectHandle accessor_object, const IntRectInterop* roi, float zoom, IntSizeInterop* size, ErrorInfoInterop* error_info = nullptr);
 
 /// Gets the tile bitmap of the specified plane and the specified roi with the specified zoom factor. 
 /// 
@@ -670,17 +738,19 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_SingleChannelTileAccessorCalcSi
 /// \param  zoom                    A floating-point value representing the zoom factor.
 /// \param  options                 A pointer to an AccessorOptionsInterop structure that may contain additional options for accessing the tile bitmap.
 /// \param  bitmap_object [out]     If the operation is successful, the created bitmap object will be put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_SingleChannelTileAccessorGet(SingleChannelScalingTileAccessorObjectHandle accessor_object, const CoordinateInterop* coordinate, const IntRectInterop* roi, float zoom, const AccessorOptionsInterop* options, BitmapObjectHandle* bitmap_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_SingleChannelTileAccessorGet(SingleChannelScalingTileAccessorObjectHandle accessor_object, const CoordinateInterop* coordinate, const IntRectInterop* roi, float zoom, const AccessorOptionsInterop* options, BitmapObjectHandle* bitmap_object, ErrorInfoInterop* error_info = nullptr);
 
 /// Release the specified accessor object. On successful release, the handle and all copies of its value
 /// are invalid and must not be used or released again.
 ///
 /// \param  accessor_object      The accessor object.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseCreateSingleChannelTileAccessor(SingleChannelScalingTileAccessorObjectHandle accessor_object);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseCreateSingleChannelTileAccessor(SingleChannelScalingTileAccessorObjectHandle accessor_object, ErrorInfoInterop* error_info = nullptr);
 
 // SingleChannelScalingTileAccessor  functions end here
 // ****************************************************************************************************
@@ -697,13 +767,15 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseCreateSingleChannelTileA
 /// \param          channel_index                       The channel-index (referring to the display settings object) we are concerned with.
 /// \param          sixteen_or_eight_bits_lut           True for generating a 16-bit LUT; if false, then an 8-bit LUT is generated.
 /// \param [out]    composition_channel_info_interop    The composition channel information is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
 EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CompositorFillOutCompositionChannelInfoInterop(
                                                                     DisplaySettingsHandle display_settings_handle,
                                                                     int channel_index,
                                                                     bool sixteen_or_eight_bits_lut,
-                                                                    CompositionChannelInfoInterop* composition_channel_info_interop);
+                                                                    CompositionChannelInfoInterop* composition_channel_info_interop,
+                                                                    ErrorInfoInterop* error_info = nullptr);
 
 /// Perform a multi-channel-composition operation. The source bitmaps are provided in the 'source_bitmaps' array, and the
 /// array of 'CompositionChannelInfoInterop' structures provide the information needed for the composition. The resulting bitmap
@@ -713,13 +785,15 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CompositorFillOutCompositionCha
 /// \param       source_bitmaps     The array of source bitmaps.
 /// \param       channel_info       The array of channel information.
 /// \param [out] bitmap_object      The resulting bitmap is put here.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \return     An error-code indicating success or failure of the operation.
 EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CompositorDoMultiChannelComposition(
                                                                                     std::int32_t channelCount,
                                                                                     const BitmapObjectHandle* source_bitmaps,
                                                                                     const CompositionChannelInfoInterop* channel_info,
-                                                                                    BitmapObjectHandle* bitmap_object);
+                                                                                    BitmapObjectHandle* bitmap_object,
+                                                                                    ErrorInfoInterop* error_info = nullptr);
 
 // Compositor functions end here
 // ****************************************************************************************************
@@ -727,15 +801,22 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CompositorDoMultiChannelComposi
 // ****************************************************************************************************
 // DisplaySettings functions begin here
 
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_DisplaySettingsGetChannelDisplaySettings(DisplaySettingsHandle display_settings_handle, int channel_id, ChannelDisplaySettingsHandle* channel_display_setting);
+/// Get the display settings for a channel.
+/// \param          display_settings_handle  The display settings handle.
+/// \param          channel_id               The channel ID.
+/// \param [out]    channel_display_setting   The channel display settings handle on success.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+/// \returns An error code indicating success or failure.
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_DisplaySettingsGetChannelDisplaySettings(DisplaySettingsHandle display_settings_handle, int channel_id, ChannelDisplaySettingsHandle* channel_display_setting, ErrorInfoInterop* error_info = nullptr);
 
 /// Release the specified display settings object. On successful release, the handle and all copies of its value
 /// are invalid and must not be used or released again.
 ///
 /// \param  display_settings_handle      The display settings object.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseDisplaySettings(DisplaySettingsHandle display_settings_handle);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseDisplaySettings(DisplaySettingsHandle display_settings_handle, ErrorInfoInterop* error_info = nullptr);
 
 // DisplaySettings functions end here
 // ****************************************************************************************************
@@ -747,9 +828,10 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseDisplaySettings(DisplayS
 /// are invalid and must not be used or released again.
 ///
 /// \param  channel_display_settings_handle      The channel-display settings object.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseChannelDisplaySettings(ChannelDisplaySettingsHandle channel_display_settings_handle);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseChannelDisplaySettings(ChannelDisplaySettingsHandle channel_display_settings_handle, ErrorInfoInterop* error_info = nullptr);
 
 // ChannelDisplaySettings functions end here
 // ****************************************************************************************************
@@ -763,11 +845,12 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReleaseChannelDisplaySettings(C
 ///
 /// \param [in]  coordinate_string  The null-terminated coordinate string.
 /// \param [out] coordinate         The parsed coordinate. Written only on success.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \retval LibCZIApi_ErrorCode_OK                 The coordinate was parsed successfully.
 /// \retval LibCZIApi_ErrorCode_InvalidArgument    A pointer was null or the coordinate string could not be parsed.
 /// \retval LibCZIApi_ErrorCode_UnspecifiedError   Another error occurred while parsing or converting the coordinate.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_ParseCoordinate(const char* coordinate_string, CoordinateInterop* coordinate);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_ParseCoordinate(const char* coordinate_string, CoordinateInterop* coordinate, ErrorInfoInterop* error_info = nullptr);
 
 /// Parse dimension bounds from entries such as "T7:4 Z-2:3". Each entry begins with a
 /// case-insensitive dimension letter followed immediately by the start value, a colon, and the size.
@@ -776,61 +859,74 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_ParseCoordinate(const c
 ///
 /// \param [in]  dimension_bounds_string  The null-terminated dimension bounds string.
 /// \param [out] dim_bounds               The parsed dimension bounds. Written only on success.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
 ///
 /// \retval LibCZIApi_ErrorCode_OK                 The dimension bounds were parsed successfully.
 /// \retval LibCZIApi_ErrorCode_InvalidArgument    A pointer was null.
 /// \retval LibCZIApi_ErrorCode_UnspecifiedError   An error occurred while parsing or converting the dimension bounds.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_ParseDimBounds(const char* dimension_bounds_string, DimBoundsInterop* dim_bounds);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_ParseDimBounds(const char* dimension_bounds_string, DimBoundsInterop* dim_bounds, ErrorInfoInterop* error_info = nullptr);
 
 /// Read a coordinate value by dimension ID (for example, kDimensionZ).
 /// \param [in]  coordinate  The packed coordinate.
 /// \param [in]  dimension   The dimension ID.
 /// \param [out] value       The coordinate value. Written only on success.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \retval LibCZIApi_ErrorCode_OK                    The value was written.
 /// \retval LibCZIApi_ErrorCode_DimensionNotPresent   The dimension is absent.
 /// \retval LibCZIApi_ErrorCode_InvalidArgument       A pointer was null, the dimension ID was invalid, or the mask had unsupported bits.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_GetCoordinateValue(const CoordinateInterop* coordinate, std::uint32_t dimension, std::int32_t* value);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_GetCoordinateValue(const CoordinateInterop* coordinate, std::uint32_t dimension, std::int32_t* value, ErrorInfoInterop* error_info = nullptr);
 
 /// Insert or replace a coordinate value, preserving packed dimension order.
 /// \param [in,out] coordinate  The coordinate to update. Zero-initialize it to start with an empty coordinate.
 /// \param [in]     dimension   The dimension ID.
 /// \param [in]     value       The signed coordinate value.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \retval LibCZIApi_ErrorCode_OK                The coordinate was updated.
 /// \retval LibCZIApi_ErrorCode_InvalidArgument   The coordinate pointer was null, the dimension ID was invalid, or the mask had unsupported bits.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_SetCoordinateValue(CoordinateInterop* coordinate, std::uint32_t dimension, std::int32_t value);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_SetCoordinateValue(CoordinateInterop* coordinate, std::uint32_t dimension, std::int32_t value, ErrorInfoInterop* error_info = nullptr);
 
 /// Remove a dimension from a coordinate, preserving packed dimension order.
 /// \param [in,out] coordinate  The coordinate to update.
 /// \param [in]     dimension   The dimension ID.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \retval LibCZIApi_ErrorCode_OK                The dimension is now absent, including when it was already absent.
 /// \retval LibCZIApi_ErrorCode_InvalidArgument   The coordinate pointer was null, the dimension ID was invalid, or the mask had unsupported bits.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_ClearCoordinateDimension(CoordinateInterop* coordinate, std::uint32_t dimension);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_ClearCoordinateDimension(CoordinateInterop* coordinate, std::uint32_t dimension, ErrorInfoInterop* error_info = nullptr);
 
 /// Read a bounds interval by dimension ID (for example, kDimensionZ).
 /// \param [in]  dim_bounds  The packed dimension bounds.
 /// \param [in]  dimension   The dimension ID.
 /// \param [out] start       The start value. Written only on success.
 /// \param [out] size        The size value. Written only on success.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \retval LibCZIApi_ErrorCode_OK                    The start and size were written.
 /// \retval LibCZIApi_ErrorCode_DimensionNotPresent   The dimension is absent.
 /// \retval LibCZIApi_ErrorCode_InvalidArgument       A pointer was null, the dimension ID was invalid, or the mask had unsupported bits.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_GetDimBoundsInterval(const DimBoundsInterop* dim_bounds, std::uint32_t dimension, std::int32_t* start, std::int32_t* size);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_GetDimBoundsInterval(const DimBoundsInterop* dim_bounds, std::uint32_t dimension, std::int32_t* start, std::int32_t* size, ErrorInfoInterop* error_info = nullptr);
 
 /// Insert or replace a bounds interval, preserving packed dimension order.
 /// \param [in,out] dim_bounds  The bounds to update. Zero-initialize them to start with empty bounds.
 /// \param [in]     dimension   The dimension ID.
 /// \param [in]     start       The signed start value.
 /// \param [in]     size        The signed size value.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \retval LibCZIApi_ErrorCode_OK                The bounds were updated.
 /// \retval LibCZIApi_ErrorCode_InvalidArgument   The bounds pointer was null, the dimension ID was invalid, or the mask had unsupported bits.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_SetDimBoundsInterval(DimBoundsInterop* dim_bounds, std::uint32_t dimension, std::int32_t start, std::int32_t size);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_SetDimBoundsInterval(DimBoundsInterop* dim_bounds, std::uint32_t dimension, std::int32_t start, std::int32_t size, ErrorInfoInterop* error_info = nullptr);
 
 /// Remove a dimension from bounds, preserving packed dimension order.
 /// \param [in,out] dim_bounds  The bounds to update.
 /// \param [in]     dimension   The dimension ID.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \retval LibCZIApi_ErrorCode_OK                The dimension is now absent, including when it was already absent.
 /// \retval LibCZIApi_ErrorCode_InvalidArgument   The bounds pointer was null, the dimension ID was invalid, or the mask had unsupported bits.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_ClearDimBoundsDimension(DimBoundsInterop* dim_bounds, std::uint32_t dimension);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_ClearDimBoundsDimension(DimBoundsInterop* dim_bounds, std::uint32_t dimension, ErrorInfoInterop* error_info = nullptr);
 
 /// List the dimension IDs in a coordinate or bounds mask in ascending order.
 /// \param [in]  dimensions_valid     The mask from CoordinateInterop or DimBoundsInterop.
@@ -839,10 +935,12 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_ClearDimBoundsDimension
 /// \param [in]  dimensions_capacity  The number of entries available in the dimensions array.
 /// \param [out] dimension_count      The number of IDs written, including zero for an empty mask.
 ///                                  Written only on success.
+/// \param [in,out] error_info  Optional diagnostic outputs. Pass nullptr to skip diagnostics. See ErrorInfoInterop.
+///
 /// \retval LibCZIApi_ErrorCode_OK                The list and count were written.
 /// \retval LibCZIApi_ErrorCode_InvalidArgument   A pointer was null, the mask had unsupported bits,
 ///                                              or the array capacity was too small. Both outputs are left untouched.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_GetValidDimensions(std::uint32_t dimensions_valid, std::uint32_t* dimensions, std::uint32_t dimensions_capacity, std::uint32_t* dimension_count);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_GetValidDimensions(std::uint32_t dimensions_valid, std::uint32_t* dimensions, std::uint32_t dimensions_capacity, std::uint32_t* dimension_count, ErrorInfoInterop* error_info = nullptr);
 
 // Utility functions end here
 // ****************************************************************************************************

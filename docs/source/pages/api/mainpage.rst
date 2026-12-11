@@ -70,13 +70,15 @@ approach can sit behind a wrapper that provides dimension-keyed access and
 iteration and represents an absent dimension using the language's
 optional-value convention.
 
-Reader open diagnostics
------------------------
+Per-call diagnostics
+--------------------
 
-``libCZI_ReaderOpen`` accepts an optional final ``ErrorInfoInterop*``
-argument. Pass ``nullptr`` to skip diagnostics. When opening raises an
-exception, the diagnostics can include its message and a typed exception
-record. The return code still describes the outcome of the operation.
+Every function that returns ``LibCZIApiErrorCode`` accepts a final
+``ErrorInfoInterop*`` argument. Pass ``nullptr`` to skip diagnostics.
+When an operation raises an exception, the diagnostics can include its
+message and a typed exception record. The return code still describes
+the outcome of the operation. Successful calls and failures with no
+diagnostic clear the diagnostic outputs.
 
 Supply a message buffer and its capacity in bytes to receive a
 null-terminated message. The reported length excludes the terminator and
@@ -87,14 +89,17 @@ caller buffer is absent or too small. Release that copy with
 as an I/O offset and read size or a CZI parse reason. Release the record
 with ``libCZI_Free``.
 
-The extra parameter changes the binary signature of ``libCZI_ReaderOpen``.
-Rebuild native callers and update foreign-function declarations for this
-version of the library.
+The extra parameter changes the binary signatures of the status-returning
+functions. Rebuild native callers and update foreign-function declarations
+to pass the new parameter explicitly. C++ source callers that include
+``libCZIApi.h`` can omit the argument to use the default of ``nullptr``.
 
 Versioning of API
 ^^^^^^^^^^^^^^^^^
-To ensure consistency and reliability, the libCZI API uses semantic versioning scheme 2.0. This approach provides a structured method for version control, allowing developers to understand the nature of changes and updates made to the API. The version number is meticulously maintained in the top-level VersionNumber.txt file, which serves as the definitive source for the API's version information. It is crucial that any modifications to the API are accompanied by an appropriate update to this version number, reflecting the scope and impact of the changes.
-The version statement allows for four numbers: ``<major>.<minor>.<patch>.<tweak>``. The number for ``<tweak>`` has no semantic meaning.
+libCZIAPI shares the libCZI project version set in the top-level
+``CMakeLists.txt``. The ``libCZI_GetLibCZIVersionInfo`` function reports
+that version as major, minor, patch, and tweak components. The tweak
+component has no semantic meaning.
 
 Errors Codes in LibCZI API
 ^^^^^^^^^^^^^^^^^^^^^^^^^^

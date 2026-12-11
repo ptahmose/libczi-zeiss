@@ -87,8 +87,9 @@ void libCZI_Free(void* data)
     ParameterHelpers::FreeMemory(data);
 }
 
-LibCZIApiErrorCode libCZI_AllocateMemory(std::uint64_t size, void** data)
+LibCZIApiErrorCode libCZI_AllocateMemory(std::uint64_t size, void** data, ErrorInfoInterop* error_info)
 {
+    ErrorInfo::Reset(error_info);
     if (data == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -116,8 +117,10 @@ LibCZIApiErrorCode libCZI_AllocateMemory(std::uint64_t size, void** data)
     return LibCZIApi_ErrorCode_OK;
 }
 
-LibCZIApiErrorCode libCZI_GetLibCZIVersionInfo(LibCZIVersionInfoInterop* version_info)
+LibCZIApiErrorCode libCZI_GetLibCZIVersionInfo(LibCZIVersionInfoInterop* version_info, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (version_info == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -131,9 +134,15 @@ LibCZIApiErrorCode libCZI_GetLibCZIVersionInfo(LibCZIVersionInfoInterop* version
     version_info->tweak = tweak;
     return LibCZIApi_ErrorCode_OK;
 }
-
-LibCZIApiErrorCode libCZI_GetLibCZIBuildInformation(LibCZIBuildInformationInterop* build_info)
+catch (...)
 {
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
+
+LibCZIApiErrorCode libCZI_GetLibCZIBuildInformation(LibCZIBuildInformationInterop* build_info, ErrorInfoInterop* error_info)
+try
+{
+    ErrorInfo::Reset(error_info);
     if (build_info == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -148,9 +157,15 @@ LibCZIApiErrorCode libCZI_GetLibCZIBuildInformation(LibCZIBuildInformationIntero
 
     return LibCZIApi_ErrorCode_OK;
 }
-
-LibCZIApiErrorCode libCZI_CreateReader(CziReaderObjectHandle* reader_object)
+catch (...)
 {
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
+
+LibCZIApiErrorCode libCZI_CreateReader(CziReaderObjectHandle* reader_object, ErrorInfoInterop* error_info)
+try
+{
+    ErrorInfo::Reset(error_info);
     if (reader_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -169,8 +184,13 @@ LibCZIApiErrorCode libCZI_CreateReader(CziReaderObjectHandle* reader_object)
 
     return LibCZIApi_ErrorCode_OK;
 }
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
 
 LibCZIApiErrorCode libCZI_ReaderOpen(CziReaderObjectHandle reader_object, const ReaderOpenInfoInterop* open_info, ErrorInfoInterop* error_info)
+try
 {
     ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle || open_info == nullptr || open_info->streamObject == kInvalidObjectHandle)
@@ -185,27 +205,19 @@ LibCZIApiErrorCode libCZI_ReaderOpen(CziReaderObjectHandle reader_object, const 
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        shared_czi_reader_wrapping_object->shared_ptr_->Open(shared_input_stream_wrapping_object->shared_ptr_, nullptr);
-    }
-    catch (const std::exception& exception)
-    {
-        // Capture the diagnostic while the exception and its what() text are alive.
-        ErrorInfo::ReportException(error_info, exception);
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
-    catch (...)
-    {
-        // A non-standard exception has no std::exception diagnostic to copy.
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    shared_czi_reader_wrapping_object->shared_ptr_->Open(shared_input_stream_wrapping_object->shared_ptr_, nullptr);
 
     return LibCZIApi_ErrorCode_OK;
 }
-
-LibCZIApiErrorCode libCZI_ReaderGetFileHeaderInfo(CziReaderObjectHandle reader_object, FileHeaderInfoInterop* file_header_info_interop)
+catch (...)
 {
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
+
+LibCZIApiErrorCode libCZI_ReaderGetFileHeaderInfo(CziReaderObjectHandle reader_object, FileHeaderInfoInterop* file_header_info_interop, ErrorInfoInterop* error_info)
+try
+{
+    ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle || file_header_info_interop == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -217,20 +229,19 @@ LibCZIApiErrorCode libCZI_ReaderGetFileHeaderInfo(CziReaderObjectHandle reader_o
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        const auto& file_header_info_data = shared_file_header_wrapping_object->shared_ptr_->GetFileHeaderInfo();
-        CopyFromFileHeaderInfoToFileHeaderInfoInterop(file_header_info_data, *file_header_info_interop);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    const auto& file_header_info_data = shared_file_header_wrapping_object->shared_ptr_->GetFileHeaderInfo();
+    CopyFromFileHeaderInfoToFileHeaderInfoInterop(file_header_info_data, *file_header_info_interop);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReaderGetStatisticsSimple(CziReaderObjectHandle reader_object, SubBlockStatisticsInterop* statistics)
+LibCZIApiErrorCode libCZI_ReaderGetStatisticsSimple(CziReaderObjectHandle reader_object, SubBlockStatisticsInterop* statistics, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle || statistics == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -242,26 +253,25 @@ LibCZIApiErrorCode libCZI_ReaderGetStatisticsSimple(CziReaderObjectHandle reader
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        const auto statistics_data = shared_czi_reader_wrapping_object->shared_ptr_->GetStatistics();
-        statistics->sub_block_count = statistics_data.subBlockCount;
-        statistics->min_m_index = statistics_data.minMindex;
-        statistics->max_m_index = statistics_data.maxMindex;
-        statistics->bounding_box = ConvertIntRect(statistics_data.boundingBox);
-        statistics->bounding_box_layer0 = ConvertIntRect(statistics_data.boundingBoxLayer0Only);
-        statistics->dim_bounds = ParameterHelpers::ConvertDimBoundsToDimBoundsInterop(&statistics_data.dimBounds);
+    const auto statistics_data = shared_czi_reader_wrapping_object->shared_ptr_->GetStatistics();
+    statistics->sub_block_count = statistics_data.subBlockCount;
+    statistics->min_m_index = statistics_data.minMindex;
+    statistics->max_m_index = statistics_data.maxMindex;
+    statistics->bounding_box = ConvertIntRect(statistics_data.boundingBox);
+    statistics->bounding_box_layer0 = ConvertIntRect(statistics_data.boundingBoxLayer0Only);
+    statistics->dim_bounds = ParameterHelpers::ConvertDimBoundsToDimBoundsInterop(&statistics_data.dimBounds);
 
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReaderGetStatisticsEx(CziReaderObjectHandle reader_object, SubBlockStatisticsInteropEx* statistics, std::int32_t* number_of_per_channel_bounding_boxes)
+LibCZIApiErrorCode libCZI_ReaderGetStatisticsEx(CziReaderObjectHandle reader_object, SubBlockStatisticsInteropEx* statistics, std::int32_t* number_of_per_channel_bounding_boxes, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle || statistics == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -273,51 +283,50 @@ LibCZIApiErrorCode libCZI_ReaderGetStatisticsEx(CziReaderObjectHandle reader_obj
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
+    const std::int32_t number_of_scenes_available = number_of_per_channel_bounding_boxes != nullptr ? *number_of_per_channel_bounding_boxes : 0;
+
+    const auto statistics_data = shared_czi_reader_wrapping_object->shared_ptr_->GetStatistics();
+    statistics->sub_block_count = statistics_data.subBlockCount;
+    statistics->min_m_index = statistics_data.minMindex;
+    statistics->max_m_index = statistics_data.maxMindex;
+    statistics->bounding_box = ConvertIntRect(statistics_data.boundingBox);
+    statistics->bounding_box_layer0 = ConvertIntRect(statistics_data.boundingBoxLayer0Only);
+    statistics->dim_bounds = ParameterHelpers::ConvertDimBoundsToDimBoundsInterop(&statistics_data.dimBounds);
+
+    int32_t i = 0;
+    for (const auto& item : statistics_data.sceneBoundingBoxes)
     {
-        const std::int32_t number_of_scenes_available = number_of_per_channel_bounding_boxes != nullptr ? *number_of_per_channel_bounding_boxes : 0;
-
-        const auto statistics_data = shared_czi_reader_wrapping_object->shared_ptr_->GetStatistics();
-        statistics->sub_block_count = statistics_data.subBlockCount;
-        statistics->min_m_index = statistics_data.minMindex;
-        statistics->max_m_index = statistics_data.maxMindex;
-        statistics->bounding_box = ConvertIntRect(statistics_data.boundingBox);
-        statistics->bounding_box_layer0 = ConvertIntRect(statistics_data.boundingBoxLayer0Only);
-        statistics->dim_bounds = ParameterHelpers::ConvertDimBoundsToDimBoundsInterop(&statistics_data.dimBounds);
-
-        int32_t i = 0;
-        for (const auto& item : statistics_data.sceneBoundingBoxes)
+        if (i < number_of_scenes_available)
         {
-            if (i < number_of_scenes_available)
-            {
-                statistics->per_scenes_bounding_boxes[i].sceneIndex = item.first;
-                statistics->per_scenes_bounding_boxes[i].bounding_box = ConvertIntRect(item.second.boundingBox);
-                statistics->per_scenes_bounding_boxes[i].bounding_box_layer0_only = ConvertIntRect(item.second.boundingBoxLayer0);
-                ++i;
-            }
-            else
-            {
-                break;
-            }
+            statistics->per_scenes_bounding_boxes[i].sceneIndex = item.first;
+            statistics->per_scenes_bounding_boxes[i].bounding_box = ConvertIntRect(item.second.boundingBox);
+            statistics->per_scenes_bounding_boxes[i].bounding_box_layer0_only = ConvertIntRect(item.second.boundingBoxLayer0);
+            ++i;
         }
-
-        statistics->number_of_per_scenes_bounding_boxes = i;
-
-        if (number_of_per_channel_bounding_boxes != nullptr)
+        else
         {
-            *number_of_per_channel_bounding_boxes = static_cast<int32_t>(statistics_data.sceneBoundingBoxes.size());
+            break;
         }
-
-        return LibCZIApi_ErrorCode_OK;
     }
-    catch (const std::exception&)
+
+    statistics->number_of_per_scenes_bounding_boxes = i;
+
+    if (number_of_per_channel_bounding_boxes != nullptr)
     {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
+        *number_of_per_channel_bounding_boxes = static_cast<int32_t>(statistics_data.sceneBoundingBoxes.size());
     }
+
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReaderGetPyramidStatistics(CziReaderObjectHandle reader_object, char** pyramid_statistics_as_json)
+LibCZIApiErrorCode libCZI_ReaderGetPyramidStatistics(CziReaderObjectHandle reader_object, char** pyramid_statistics_as_json, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle || pyramid_statistics_as_json == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -329,20 +338,19 @@ LibCZIApiErrorCode libCZI_ReaderGetPyramidStatistics(CziReaderObjectHandle reade
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        const auto pyramid_statistics = shared_czi_reader_wrapping_object->shared_ptr_->GetPyramidStatistics();
-        *pyramid_statistics_as_json = ParameterHelpers::AllocString(ParameterHelpers::ConvertLibCZIPyramidStatisticsToJsonString(pyramid_statistics));
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    const auto pyramid_statistics = shared_czi_reader_wrapping_object->shared_ptr_->GetPyramidStatistics();
+    *pyramid_statistics_as_json = ParameterHelpers::AllocString(ParameterHelpers::ConvertLibCZIPyramidStatisticsToJsonString(pyramid_statistics));
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReaderReadSubBlock(CziReaderObjectHandle reader_object, std::int32_t index, SubBlockObjectHandle* sub_block_object)
+LibCZIApiErrorCode libCZI_ReaderReadSubBlock(CziReaderObjectHandle reader_object, std::int32_t index, SubBlockObjectHandle* sub_block_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle || sub_block_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -354,30 +362,29 @@ LibCZIApiErrorCode libCZI_ReaderReadSubBlock(CziReaderObjectHandle reader_object
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        auto sub_block = shared_czi_reader_wrapping_object->shared_ptr_->ReadSubBlock(index);
+    auto sub_block = shared_czi_reader_wrapping_object->shared_ptr_->ReadSubBlock(index);
 
-        if (!sub_block)
-        {
-            *sub_block_object = kInvalidObjectHandle;
-        }
-        else
-        {
-            auto shared_sub_block_wrapping_object = new SharedPtrWrapper<ISubBlock>{ sub_block };
-            *sub_block_object = reinterpret_cast<SubBlockObjectHandle>(shared_sub_block_wrapping_object);
-        }
-
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
+    if (!sub_block)
     {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
+        *sub_block_object = kInvalidObjectHandle;
     }
+    else
+    {
+        auto shared_sub_block_wrapping_object = new SharedPtrWrapper<ISubBlock>{ sub_block };
+        *sub_block_object = reinterpret_cast<SubBlockObjectHandle>(shared_sub_block_wrapping_object);
+    }
+
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReaderGetMetadataSegment(CziReaderObjectHandle reader_object, MetadataSegmentObjectHandle* metadata_segment_object)
+LibCZIApiErrorCode libCZI_ReaderGetMetadataSegment(CziReaderObjectHandle reader_object, MetadataSegmentObjectHandle* metadata_segment_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -389,26 +396,25 @@ LibCZIApiErrorCode libCZI_ReaderGetMetadataSegment(CziReaderObjectHandle reader_
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        auto metadata_segment = shared_czi_reader_wrapping_object->shared_ptr_->ReadMetadataSegment();
-        if (!metadata_segment)
-        {
-            return LibCZIApi_ErrorCode_UnspecifiedError;
-        }
-
-        auto shared_metadata_segment_wrapping_object = new SharedPtrWrapper<IMetadataSegment>{ metadata_segment };
-        *metadata_segment_object = reinterpret_cast<MetadataSegmentObjectHandle>(shared_metadata_segment_wrapping_object);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
+    auto metadata_segment = shared_czi_reader_wrapping_object->shared_ptr_->ReadMetadataSegment();
+    if (!metadata_segment)
     {
         return LibCZIApi_ErrorCode_UnspecifiedError;
     }
+
+    auto shared_metadata_segment_wrapping_object = new SharedPtrWrapper<IMetadataSegment>{ metadata_segment };
+    *metadata_segment_object = reinterpret_cast<MetadataSegmentObjectHandle>(shared_metadata_segment_wrapping_object);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReaderGetAttachmentCount(CziReaderObjectHandle reader_object, std::int32_t* count)
+LibCZIApiErrorCode libCZI_ReaderGetAttachmentCount(CziReaderObjectHandle reader_object, std::int32_t* count, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle || count == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -420,19 +426,18 @@ LibCZIApiErrorCode libCZI_ReaderGetAttachmentCount(CziReaderObjectHandle reader_
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        *count = shared_czi_reader_wrapping_object->shared_ptr_->GetAttachmentCount();
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    *count = shared_czi_reader_wrapping_object->shared_ptr_->GetAttachmentCount();
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReaderGetAttachmentInfoFromDirectory(CziReaderObjectHandle reader_object, std::int32_t index, AttachmentInfoInterop* attachment_info_interop)
+LibCZIApiErrorCode libCZI_ReaderGetAttachmentInfoFromDirectory(CziReaderObjectHandle reader_object, std::int32_t index, AttachmentInfoInterop* attachment_info_interop, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle || attachment_info_interop == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -444,26 +449,25 @@ LibCZIApiErrorCode libCZI_ReaderGetAttachmentInfoFromDirectory(CziReaderObjectHa
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
+    AttachmentInfo attachment_info;
+    const bool b = shared_czi_reader_wrapping_object->shared_ptr_->TryGetAttachmentInfo(index, &attachment_info);
+    if (!b)
     {
-        AttachmentInfo attachment_info;
-        const bool b = shared_czi_reader_wrapping_object->shared_ptr_->TryGetAttachmentInfo(index, &attachment_info);
-        if (!b)
-        {
-            return LibCZIApi_ErrorCode_IndexOutOfRange;
-        }
+        return LibCZIApi_ErrorCode_IndexOutOfRange;
+    }
 
-        CopyFromAttachmentInfoToAttachmentInfoInterop(attachment_info, *attachment_info_interop);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    CopyFromAttachmentInfoToAttachmentInfoInterop(attachment_info, *attachment_info_interop);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReaderReadAttachment(CziReaderObjectHandle reader_object, std::int32_t index, AttachmentObjectHandle* attachment_object)
+LibCZIApiErrorCode libCZI_ReaderReadAttachment(CziReaderObjectHandle reader_object, std::int32_t index, AttachmentObjectHandle* attachment_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle && attachment_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -475,29 +479,28 @@ LibCZIApiErrorCode libCZI_ReaderReadAttachment(CziReaderObjectHandle reader_obje
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
+    auto attachment = shared_czi_reader_wrapping_object->shared_ptr_->ReadAttachment(index);
+    if (!attachment)
     {
-        auto attachment = shared_czi_reader_wrapping_object->shared_ptr_->ReadAttachment(index);
-        if (!attachment)
-        {
-            *attachment_object = kInvalidObjectHandle;
-        }
-        else
-        {
-            auto shared_attachment_wrapping_object = new SharedPtrWrapper<IAttachment>{ attachment };
-            *attachment_object = reinterpret_cast<SubBlockObjectHandle>(shared_attachment_wrapping_object);
-        }
+        *attachment_object = kInvalidObjectHandle;
+    }
+    else
+    {
+        auto shared_attachment_wrapping_object = new SharedPtrWrapper<IAttachment>{ attachment };
+        *attachment_object = reinterpret_cast<SubBlockObjectHandle>(shared_attachment_wrapping_object);
+    }
 
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReleaseReader(CziReaderObjectHandle reader_object)
+LibCZIApiErrorCode libCZI_ReleaseReader(CziReaderObjectHandle reader_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -513,11 +516,17 @@ LibCZIApiErrorCode libCZI_ReleaseReader(CziReaderObjectHandle reader_object)
     delete shared_czi_reader_wrapping_object;
     return LibCZIApi_ErrorCode_OK;
 }
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
 
 //****************************************************************************************************
 
-LibCZIApiErrorCode libCZI_GetStreamClassesCount(std::int32_t* count)
+LibCZIApiErrorCode libCZI_GetStreamClassesCount(std::int32_t* count, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (count == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -526,9 +535,15 @@ LibCZIApiErrorCode libCZI_GetStreamClassesCount(std::int32_t* count)
     *count = StreamsFactory::GetStreamClassesCount();
     return LibCZIApi_ErrorCode_OK;
 }
-
-LibCZIApiErrorCode libCZI_GetStreamClassInfo(std::int32_t index, InputStreamClassInfoInterop* input_stream_class_info)
+catch (...)
 {
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
+
+LibCZIApiErrorCode libCZI_GetStreamClassInfo(std::int32_t index, InputStreamClassInfoInterop* input_stream_class_info, ErrorInfoInterop* error_info)
+try
+{
+    ErrorInfo::Reset(error_info);
     if (input_stream_class_info == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -546,9 +561,15 @@ LibCZIApiErrorCode libCZI_GetStreamClassInfo(std::int32_t index, InputStreamClas
 
     return LibCZIApi_ErrorCode_OK;
 }
-
-LibCZIApiErrorCode libCZI_CreateInputStream(const char* stream_class_name, const char* creation_property_bag, const char* stream_identifier, InputStreamObjectHandle* stream_object)
+catch (...)
 {
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
+
+LibCZIApiErrorCode libCZI_CreateInputStream(const char* stream_class_name, const char* creation_property_bag, const char* stream_identifier, InputStreamObjectHandle* stream_object, ErrorInfoInterop* error_info)
+try
+{
+    ErrorInfo::Reset(error_info);
     if (stream_class_name == nullptr || stream_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -566,79 +587,74 @@ LibCZIApiErrorCode libCZI_CreateInputStream(const char* stream_class_name, const
 
     create_stream_info.class_name = stream_class_name;
 
-    try
+    shared_ptr<libCZI::IStream> stream = StreamsFactory::CreateStream(create_stream_info, stream_identifier);
+    if (!stream)
     {
-        shared_ptr<libCZI::IStream> stream = StreamsFactory::CreateStream(create_stream_info, stream_identifier);
-        if (!stream)
-        {
-            // The documentation states that an empty shared_ptr is returned in case the class_name is not found.
-            // All other kinds of errors are reported via exceptions.
-            return LibCZIApi_ErrorCode_InvalidArgument;
-        }
+        // The documentation states that an empty shared_ptr is returned in case the class_name is not found.
+        // All other kinds of errors are reported via exceptions.
+        return LibCZIApi_ErrorCode_InvalidArgument;
+    }
 
-        auto shared_stream_wrapping_object = new SharedPtrWrapper<IStream>{ stream };
-        *stream_object = reinterpret_cast<InputStreamObjectHandle>(shared_stream_wrapping_object);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    auto shared_stream_wrapping_object = new SharedPtrWrapper<IStream>{ stream };
+    *stream_object = reinterpret_cast<InputStreamObjectHandle>(shared_stream_wrapping_object);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_CreateInputStreamFromFileWide(const wchar_t* filename, InputStreamObjectHandle* stream_object)
+LibCZIApiErrorCode libCZI_CreateInputStreamFromFileWide(const wchar_t* filename, InputStreamObjectHandle* stream_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (filename == nullptr || stream_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
     }
 
     *stream_object = kInvalidObjectHandle;
-    try
+    const auto stream = StreamsFactory::CreateDefaultStreamForFile(filename);
+    if (!stream)
     {
-        const auto stream = StreamsFactory::CreateDefaultStreamForFile(filename);
-        if (!stream)
-        {
-            // note: CreateDefaultStreamForFile is documented to throw an exception in case of an error,
-            //        so we don't expect to reach this point. However - if we do for whatever reasons, we better
-            //        get out of here.
-            return LibCZIApi_ErrorCode_UnspecifiedError;
-        }
-
-        auto shared_stream_wrapping_object = new SharedPtrWrapper<IStream>{ stream };
-        *stream_object = reinterpret_cast<InputStreamObjectHandle>(shared_stream_wrapping_object);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
+        // note: CreateDefaultStreamForFile is documented to throw an exception in case of an error,
+        //        so we don't expect to reach this point. However - if we do for whatever reasons, we better
+        //        get out of here.
         return LibCZIApi_ErrorCode_UnspecifiedError;
     }
+
+    auto shared_stream_wrapping_object = new SharedPtrWrapper<IStream>{ stream };
+    *stream_object = reinterpret_cast<InputStreamObjectHandle>(shared_stream_wrapping_object);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_CreateInputStreamFromFileUTF8(const char* filename, InputStreamObjectHandle* stream_object)
+LibCZIApiErrorCode libCZI_CreateInputStreamFromFileUTF8(const char* filename, InputStreamObjectHandle* stream_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (filename == nullptr || stream_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
     }
 
     *stream_object = kInvalidObjectHandle;
-    try
-    {
-        const auto stream = StreamsFactory::CreateDefaultStreamForFile(filename);
-        if (!stream)
-        {
-            return LibCZIApi_ErrorCode_UnspecifiedError;
-        }
-
-        auto shared_stream_wrapping_object = new SharedPtrWrapper<IStream>{ stream };
-        *stream_object = reinterpret_cast<InputStreamObjectHandle>(shared_stream_wrapping_object);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
+    const auto stream = StreamsFactory::CreateDefaultStreamForFile(filename);
+    if (!stream)
     {
         return LibCZIApi_ErrorCode_UnspecifiedError;
     }
+
+    auto shared_stream_wrapping_object = new SharedPtrWrapper<IStream>{ stream };
+    *stream_object = reinterpret_cast<InputStreamObjectHandle>(shared_stream_wrapping_object);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
 namespace
@@ -746,8 +762,10 @@ namespace
     };
 }
 
-LibCZIApiErrorCode libCZI_CreateInputStreamFromExternal(const ExternalInputStreamStructInterop* external_input_stream_struct, InputStreamObjectHandle* stream_object)
+LibCZIApiErrorCode libCZI_CreateInputStreamFromExternal(const ExternalInputStreamStructInterop* external_input_stream_struct, InputStreamObjectHandle* stream_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (external_input_stream_struct == nullptr || stream_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -764,9 +782,15 @@ LibCZIApiErrorCode libCZI_CreateInputStreamFromExternal(const ExternalInputStrea
     *stream_object = reinterpret_cast<InputStreamObjectHandle>(shared_stream_wrapping_object);
     return LibCZIApi_ErrorCode_OK;
 }
-
-LibCZIApiErrorCode libCZI_ReleaseInputStream(InputStreamObjectHandle stream_object)
+catch (...)
 {
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
+
+LibCZIApiErrorCode libCZI_ReleaseInputStream(InputStreamObjectHandle stream_object, ErrorInfoInterop* error_info)
+try
+{
+    ErrorInfo::Reset(error_info);
     if (stream_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -782,11 +806,17 @@ LibCZIApiErrorCode libCZI_ReleaseInputStream(InputStreamObjectHandle stream_obje
     delete shared_stream_wrapping_object;
     return LibCZIApi_ErrorCode_OK;
 }
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
 
 //****************************************************************************************************
 
-LibCZIApiErrorCode libCZI_SubBlockCreateBitmap(SubBlockObjectHandle sub_block_object, BitmapObjectHandle* bitmap_object)
+LibCZIApiErrorCode libCZI_SubBlockCreateBitmap(SubBlockObjectHandle sub_block_object, BitmapObjectHandle* bitmap_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (sub_block_object == kInvalidObjectHandle || bitmap_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -800,26 +830,25 @@ LibCZIApiErrorCode libCZI_SubBlockCreateBitmap(SubBlockObjectHandle sub_block_ob
 
     *bitmap_object = kInvalidObjectHandle;
 
-    try
+    auto bitmap = shared_sub_block_wrapping_object->shared_ptr_->CreateBitmap();
+    if (!bitmap)
     {
-        auto bitmap = shared_sub_block_wrapping_object->shared_ptr_->CreateBitmap();
-        if (!bitmap)
-        {
-            return LibCZIApi_ErrorCode_OutOfMemory;
-        }
+        return LibCZIApi_ErrorCode_OutOfMemory;
+    }
 
-        auto shared_bitmap_wrapping_object = new SharedPtrWrapper<IBitmapData>{ bitmap };
-        *bitmap_object = reinterpret_cast<BitmapObjectHandle>(shared_bitmap_wrapping_object);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    auto shared_bitmap_wrapping_object = new SharedPtrWrapper<IBitmapData>{ bitmap };
+    *bitmap_object = reinterpret_cast<BitmapObjectHandle>(shared_bitmap_wrapping_object);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_SubBlockGetInfo(SubBlockObjectHandle sub_block_object, SubBlockInfoInterop* sub_block_info)
+LibCZIApiErrorCode libCZI_SubBlockGetInfo(SubBlockObjectHandle sub_block_object, SubBlockInfoInterop* sub_block_info, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (sub_block_object == kInvalidObjectHandle || sub_block_info == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -831,21 +860,20 @@ LibCZIApiErrorCode libCZI_SubBlockGetInfo(SubBlockObjectHandle sub_block_object,
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        const auto& sub_block_info_data = shared_sub_block_wrapping_object->shared_ptr_->GetSubBlockInfo();
-        CopyFromSubBlockInfoToSubBlockInfoInterop(sub_block_info_data, *sub_block_info);
+    const auto& sub_block_info_data = shared_sub_block_wrapping_object->shared_ptr_->GetSubBlockInfo();
+    CopyFromSubBlockInfoToSubBlockInfoInterop(sub_block_info_data, *sub_block_info);
 
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_SubBlockGetRawData(SubBlockObjectHandle sub_block_object, std::int32_t type, std::uint64_t* size, void* data)
+LibCZIApiErrorCode libCZI_SubBlockGetRawData(SubBlockObjectHandle sub_block_object, std::int32_t type, std::uint64_t* size, void* data, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (sub_block_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -876,27 +904,26 @@ LibCZIApiErrorCode libCZI_SubBlockGetRawData(SubBlockObjectHandle sub_block_obje
     }
 
     uint64_t size_of_destination = *size;
-    try
-    {
-        size_t actual_size;
-        const auto raw_data = shared_sub_block_wrapping_object->shared_ptr_->GetRawData(mem_blk_type, &actual_size);
-        *size = actual_size;
+    size_t actual_size;
+    const auto raw_data = shared_sub_block_wrapping_object->shared_ptr_->GetRawData(mem_blk_type, &actual_size);
+    *size = actual_size;
 
-        if (data != nullptr)
-        {
-            memcpy(data, raw_data.get(), min(size_of_destination, static_cast<uint64_t>(actual_size)));
-        }
-
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
+    if (data != nullptr)
     {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
+        memcpy(data, raw_data.get(), min(size_of_destination, static_cast<uint64_t>(actual_size)));
     }
+
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReleaseSubBlock(SubBlockObjectHandle sub_block_object)
+LibCZIApiErrorCode libCZI_ReleaseSubBlock(SubBlockObjectHandle sub_block_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (sub_block_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -913,9 +940,15 @@ LibCZIApiErrorCode libCZI_ReleaseSubBlock(SubBlockObjectHandle sub_block_object)
 
     return LibCZIApi_ErrorCode_OK;
 }
-
-LibCZIApiErrorCode libCZI_TryGetSubBlockInfoForIndex(CziReaderObjectHandle reader_object, std::int32_t index, SubBlockInfoInterop* sub_block_info_interop)
+catch (...)
 {
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
+
+LibCZIApiErrorCode libCZI_TryGetSubBlockInfoForIndex(CziReaderObjectHandle reader_object, std::int32_t index, SubBlockInfoInterop* sub_block_info_interop, ErrorInfoInterop* error_info)
+try
+{
+    ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle || sub_block_info_interop == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -927,28 +960,27 @@ LibCZIApiErrorCode libCZI_TryGetSubBlockInfoForIndex(CziReaderObjectHandle reade
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
+    SubBlockInfo sub_block_info;
+    const bool b = shared_czi_reader_wrapping_object->shared_ptr_->TryGetSubBlockInfo(index, &sub_block_info);
+    if (!b)
     {
-        SubBlockInfo sub_block_info;
-        const bool b = shared_czi_reader_wrapping_object->shared_ptr_->TryGetSubBlockInfo(index, &sub_block_info);
-        if (!b)
-        {
-            return LibCZIApi_ErrorCode_IndexOutOfRange;
-        }
+        return LibCZIApi_ErrorCode_IndexOutOfRange;
+    }
 
-        CopyFromSubBlockInfoToSubBlockInfoInterop(sub_block_info, *sub_block_info_interop);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    CopyFromSubBlockInfoToSubBlockInfoInterop(sub_block_info, *sub_block_info_interop);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
 //****************************************************************************************************
 
-LibCZIApiErrorCode libCZI_BitmapGetInfo(BitmapObjectHandle bitmap_object, BitmapInfoInterop* bitmap_info)
+LibCZIApiErrorCode libCZI_BitmapGetInfo(BitmapObjectHandle bitmap_object, BitmapInfoInterop* bitmap_info, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (bitmap_object == kInvalidObjectHandle || bitmap_info == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -966,9 +998,15 @@ LibCZIApiErrorCode libCZI_BitmapGetInfo(BitmapObjectHandle bitmap_object, Bitmap
 
     return LibCZIApi_ErrorCode_OK;
 }
-
-LibCZIApiErrorCode libCZI_BitmapLock(BitmapObjectHandle bitmap_object, BitmapLockInfoInterop* lockInfo)
+catch (...)
 {
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
+
+LibCZIApiErrorCode libCZI_BitmapLock(BitmapObjectHandle bitmap_object, BitmapLockInfoInterop* lockInfo, ErrorInfoInterop* error_info)
+try
+{
+    ErrorInfo::Reset(error_info);
     if (bitmap_object == kInvalidObjectHandle || lockInfo == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -986,9 +1024,15 @@ LibCZIApiErrorCode libCZI_BitmapLock(BitmapObjectHandle bitmap_object, BitmapLoc
     lockInfo->size = lock_info.size;
     return LibCZIApi_ErrorCode_OK;
 }
-
-LibCZIApiErrorCode libCZI_BitmapUnlock(BitmapObjectHandle bitmap_object)
+catch (...)
 {
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
+
+LibCZIApiErrorCode libCZI_BitmapUnlock(BitmapObjectHandle bitmap_object, ErrorInfoInterop* error_info)
+try
+{
+    ErrorInfo::Reset(error_info);
     if (bitmap_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1005,19 +1049,22 @@ LibCZIApiErrorCode libCZI_BitmapUnlock(BitmapObjectHandle bitmap_object)
         shared_bitmap_wrapping_object->shared_ptr_->Unlock();
         return LibCZIApi_ErrorCode_OK;
     }
-    catch (std::logic_error&)
+    catch (const std::logic_error& exception)
     {
+        ErrorInfo::ReportException(error_info, exception);
         // we get here if the bitmap was already unlocked (lock count == 0)
         return LibCZIApi_ErrorCode_LockUnlockSemanticViolated;
     }
-    catch (std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReleaseBitmap(BitmapObjectHandle bitmap_object)
+LibCZIApiErrorCode libCZI_ReleaseBitmap(BitmapObjectHandle bitmap_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (bitmap_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1049,9 +1096,15 @@ LibCZIApiErrorCode libCZI_ReleaseBitmap(BitmapObjectHandle bitmap_object)
     delete shared_bitmap_wrapping_object;
     return LibCZIApi_ErrorCode_OK;
 }
-
-LibCZIApiErrorCode libCZI_BitmapCopyTo(BitmapObjectHandle bitmap_object, std::uint32_t width, std::uint32_t height, std::int32_t pixel_type, std::uint32_t stride, void* ptr)
+catch (...)
 {
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
+
+LibCZIApiErrorCode libCZI_BitmapCopyTo(BitmapObjectHandle bitmap_object, std::uint32_t width, std::uint32_t height, std::int32_t pixel_type, std::uint32_t stride, void* ptr, ErrorInfoInterop* error_info)
+try
+{
+    ErrorInfo::Reset(error_info);
     if (bitmap_object == kInvalidObjectHandle || ptr == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1089,10 +1142,16 @@ LibCZIApiErrorCode libCZI_BitmapCopyTo(BitmapObjectHandle bitmap_object, std::ui
 
     return LibCZIApi_ErrorCode_OK;
 }
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
 
 //****************************************************************************************************
-LibCZIApiErrorCode libCZI_MetadataSegmentGetMetadataAsXml(MetadataSegmentObjectHandle metadata_segment_object, MetadataAsXmlInterop* metadata_as_xml_interop)
+LibCZIApiErrorCode libCZI_MetadataSegmentGetMetadataAsXml(MetadataSegmentObjectHandle metadata_segment_object, MetadataAsXmlInterop* metadata_as_xml_interop, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (metadata_segment_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1133,9 +1192,15 @@ LibCZIApiErrorCode libCZI_MetadataSegmentGetMetadataAsXml(MetadataSegmentObjectH
 
     return LibCZIApi_ErrorCode_OK;
 }
-
-LibCZIApiErrorCode libCZI_MetadataSegmentGetCziDocumentInfo(MetadataSegmentObjectHandle metadata_segment_object, CziDocumentInfoHandle* czi_document_info_handle)
+catch (...)
 {
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
+
+LibCZIApiErrorCode libCZI_MetadataSegmentGetCziDocumentInfo(MetadataSegmentObjectHandle metadata_segment_object, CziDocumentInfoHandle* czi_document_info_handle, ErrorInfoInterop* error_info)
+try
+{
+    ErrorInfo::Reset(error_info);
     if (metadata_segment_object == kInvalidObjectHandle || czi_document_info_handle == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1147,28 +1212,27 @@ LibCZIApiErrorCode libCZI_MetadataSegmentGetCziDocumentInfo(MetadataSegmentObjec
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        const auto czi_metadata = shared_czi_metadata_segment_wrapping_object->shared_ptr_->CreateMetaFromMetadataSegment();
-        if (!czi_metadata)
-        {
-            return LibCZIApi_ErrorCode_UnspecifiedError;
-        }
-
-        const auto czi_document_info = czi_metadata->GetDocumentInfo();
-
-        *czi_document_info_handle = reinterpret_cast<CziDocumentInfoHandle>(new SharedPtrWrapper<libCZI::ICziMultiDimensionDocumentInfo>{ czi_document_info });
-
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
+    const auto czi_metadata = shared_czi_metadata_segment_wrapping_object->shared_ptr_->CreateMetaFromMetadataSegment();
+    if (!czi_metadata)
     {
         return LibCZIApi_ErrorCode_UnspecifiedError;
     }
+
+    const auto czi_document_info = czi_metadata->GetDocumentInfo();
+
+    *czi_document_info_handle = reinterpret_cast<CziDocumentInfoHandle>(new SharedPtrWrapper<libCZI::ICziMultiDimensionDocumentInfo>{ czi_document_info });
+
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReleaseMetadataSegment(MetadataSegmentObjectHandle metadata_segment_object)
+LibCZIApiErrorCode libCZI_ReleaseMetadataSegment(MetadataSegmentObjectHandle metadata_segment_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (metadata_segment_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1184,11 +1248,17 @@ LibCZIApiErrorCode libCZI_ReleaseMetadataSegment(MetadataSegmentObjectHandle met
     delete shared_czi_metadata_segment_wrapping_object;
     return LibCZIApi_ErrorCode_OK;
 }
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
 
 //****************************************************************************************************
 
-LibCZIApiErrorCode libCZI_CziDocumentInfoGetScalingInfo(CziDocumentInfoHandle czi_document_info, ScalingInfoInterop* scaling_info_interop)
+LibCZIApiErrorCode libCZI_CziDocumentInfoGetScalingInfo(CziDocumentInfoHandle czi_document_info, ScalingInfoInterop* scaling_info_interop, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (czi_document_info == kInvalidObjectHandle || scaling_info_interop == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1200,22 +1270,21 @@ LibCZIApiErrorCode libCZI_CziDocumentInfoGetScalingInfo(CziDocumentInfoHandle cz
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        const auto scaling_info = shared_czi_document_info_wrapping_object->shared_ptr_->GetScalingInfo();
-        scaling_info_interop->scale_x = scaling_info.IsScaleXValid() ? scaling_info.scaleX : numeric_limits<double>::quiet_NaN();
-        scaling_info_interop->scale_y = scaling_info.IsScaleYValid() ? scaling_info.scaleY : numeric_limits<double>::quiet_NaN();
-        scaling_info_interop->scale_z = scaling_info.IsScaleZValid() ? scaling_info.scaleZ : numeric_limits<double>::quiet_NaN();
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    const auto scaling_info = shared_czi_document_info_wrapping_object->shared_ptr_->GetScalingInfo();
+    scaling_info_interop->scale_x = scaling_info.IsScaleXValid() ? scaling_info.scaleX : numeric_limits<double>::quiet_NaN();
+    scaling_info_interop->scale_y = scaling_info.IsScaleYValid() ? scaling_info.scaleY : numeric_limits<double>::quiet_NaN();
+    scaling_info_interop->scale_z = scaling_info.IsScaleZValid() ? scaling_info.scaleZ : numeric_limits<double>::quiet_NaN();
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_CziDocumentInfoGetGeneralDocumentInfo(CziDocumentInfoHandle czi_document_info, void** general_document_info_json)
+LibCZIApiErrorCode libCZI_CziDocumentInfoGetGeneralDocumentInfo(CziDocumentInfoHandle czi_document_info, void** general_document_info_json, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (czi_document_info == kInvalidObjectHandle || general_document_info_json == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1226,21 +1295,20 @@ LibCZIApiErrorCode libCZI_CziDocumentInfoGetGeneralDocumentInfo(CziDocumentInfoH
     {
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
-    try
-    {
-        const auto general_document_info = shared_czi_document_info_wrapping_object->shared_ptr_->GetGeneralDocumentInfo();
-        string json_text = ParameterHelpers::FormatGeneralDocumentInfoAsJsonString(general_document_info);
-        *general_document_info_json = ParameterHelpers::AllocString(json_text);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    const auto general_document_info = shared_czi_document_info_wrapping_object->shared_ptr_->GetGeneralDocumentInfo();
+    string json_text = ParameterHelpers::FormatGeneralDocumentInfoAsJsonString(general_document_info);
+    *general_document_info_json = ParameterHelpers::AllocString(json_text);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_CziDocumentInfoGetAvailableDimension(CziDocumentInfoHandle czi_document_info, std::uint32_t available_dimensions_count, std::uint32_t* available_dimensions)
+LibCZIApiErrorCode libCZI_CziDocumentInfoGetAvailableDimension(CziDocumentInfoHandle czi_document_info, std::uint32_t available_dimensions_count, std::uint32_t* available_dimensions, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (czi_document_info == kInvalidObjectHandle || available_dimensions == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1251,31 +1319,30 @@ LibCZIApiErrorCode libCZI_CziDocumentInfoGetAvailableDimension(CziDocumentInfoHa
     {
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
-    try
+    const auto available_dimensions_data = shared_czi_document_info_wrapping_object->shared_ptr_->GetDimensions();
+    if (available_dimensions_count < available_dimensions_data.size() + 1)
     {
-        const auto available_dimensions_data = shared_czi_document_info_wrapping_object->shared_ptr_->GetDimensions();
-        if (available_dimensions_count < available_dimensions_data.size() + 1)
-        {
-            return LibCZIApi_ErrorCode_InvalidArgument;
-        }
-
-        for (size_t i = 0; i < available_dimensions_data.size(); ++i)
-        {
-            available_dimensions[i] = static_cast<std::uint32_t>(available_dimensions_data[i]);
-        }
-
-        available_dimensions[available_dimensions_data.size()] = kDimensionInvalid;
-
-        return LibCZIApi_ErrorCode_OK;
+        return LibCZIApi_ErrorCode_InvalidArgument;
     }
-    catch (const std::exception&)
+
+    for (size_t i = 0; i < available_dimensions_data.size(); ++i)
     {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
+        available_dimensions[i] = static_cast<std::uint32_t>(available_dimensions_data[i]);
     }
+
+    available_dimensions[available_dimensions_data.size()] = kDimensionInvalid;
+
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_CziDocumentInfoGetDisplaySettings(CziDocumentInfoHandle czi_document_info, DisplaySettingsHandle* display_settings_handle)
+LibCZIApiErrorCode libCZI_CziDocumentInfoGetDisplaySettings(CziDocumentInfoHandle czi_document_info, DisplaySettingsHandle* display_settings_handle, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (czi_document_info == kInvalidObjectHandle || display_settings_handle == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1288,25 +1355,24 @@ LibCZIApiErrorCode libCZI_CziDocumentInfoGetDisplaySettings(CziDocumentInfoHandl
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        const auto display_settings = shared_czi_document_info_wrapping_object->shared_ptr_->GetDisplaySettings();
-        if (!display_settings)
-        {
-            return LibCZIApi_ErrorCode_UnspecifiedError;
-        }
-
-        *display_settings_handle = reinterpret_cast<DisplaySettingsHandle>(new SharedPtrWrapper<libCZI::IDisplaySettings>{ display_settings });
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
+    const auto display_settings = shared_czi_document_info_wrapping_object->shared_ptr_->GetDisplaySettings();
+    if (!display_settings)
     {
         return LibCZIApi_ErrorCode_UnspecifiedError;
     }
+
+    *display_settings_handle = reinterpret_cast<DisplaySettingsHandle>(new SharedPtrWrapper<libCZI::IDisplaySettings>{ display_settings });
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_CziDocumentInfoGetDimensionInfo(CziDocumentInfoHandle czi_document_info, std::uint32_t dimension_index, void** dimension_info_json)
+LibCZIApiErrorCode libCZI_CziDocumentInfoGetDimensionInfo(CziDocumentInfoHandle czi_document_info, std::uint32_t dimension_index, void** dimension_info_json, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (czi_document_info == kInvalidObjectHandle || dimension_info_json == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1318,64 +1384,63 @@ LibCZIApiErrorCode libCZI_CziDocumentInfoGetDimensionInfo(CziDocumentInfoHandle 
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
+    switch (dimension_index)
     {
-        switch (dimension_index)
-        {
-        case kDimensionZ:
-        {
-            const auto dimension_info = shared_czi_document_info_wrapping_object->shared_ptr_->GetDimensionZInfo();
-            if (!dimension_info)
-            {
-                return LibCZIApi_ErrorCode_InvalidArgument;
-            }
-
-            string json_text = ParameterHelpers::FormatZDimensionInfoAsJsonString(dimension_info.get());
-            *dimension_info_json = ParameterHelpers::AllocString(json_text);
-        }
-
-        break;
-
-        case kDimensionT:
-        {
-            const auto dimension_info = shared_czi_document_info_wrapping_object->shared_ptr_->GetDimensionTInfo();
-            if (!dimension_info)
-            {
-                return LibCZIApi_ErrorCode_InvalidArgument;
-            }
-
-            string json_text = ParameterHelpers::FormatTDimensionInfoAsJsonString(dimension_info.get());
-            *dimension_info_json = ParameterHelpers::AllocString(json_text);
-        }
-
-        break;
-
-        case kDimensionC:
-        {
-            const auto dimension_info = shared_czi_document_info_wrapping_object->shared_ptr_->GetDimensionChannelsInfo();
-            if (!dimension_info)
-            {
-                return LibCZIApi_ErrorCode_InvalidArgument;
-            }
-
-            string json_text = ParameterHelpers::FormatCDimensionInfoAsJsonString(dimension_info.get());
-            *dimension_info_json = ParameterHelpers::AllocString(json_text);
-        }
-
-        break;
-
-        }
-
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
+    case kDimensionZ:
     {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
+        const auto dimension_info = shared_czi_document_info_wrapping_object->shared_ptr_->GetDimensionZInfo();
+        if (!dimension_info)
+        {
+            return LibCZIApi_ErrorCode_InvalidArgument;
+        }
+
+        string json_text = ParameterHelpers::FormatZDimensionInfoAsJsonString(dimension_info.get());
+        *dimension_info_json = ParameterHelpers::AllocString(json_text);
     }
+
+    break;
+
+    case kDimensionT:
+    {
+        const auto dimension_info = shared_czi_document_info_wrapping_object->shared_ptr_->GetDimensionTInfo();
+        if (!dimension_info)
+        {
+            return LibCZIApi_ErrorCode_InvalidArgument;
+        }
+
+        string json_text = ParameterHelpers::FormatTDimensionInfoAsJsonString(dimension_info.get());
+        *dimension_info_json = ParameterHelpers::AllocString(json_text);
+    }
+
+    break;
+
+    case kDimensionC:
+    {
+        const auto dimension_info = shared_czi_document_info_wrapping_object->shared_ptr_->GetDimensionChannelsInfo();
+        if (!dimension_info)
+        {
+            return LibCZIApi_ErrorCode_InvalidArgument;
+        }
+
+        string json_text = ParameterHelpers::FormatCDimensionInfoAsJsonString(dimension_info.get());
+        *dimension_info_json = ParameterHelpers::AllocString(json_text);
+    }
+
+    break;
+
+    }
+
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReleaseCziDocumentInfo(CziDocumentInfoHandle czi_document_info)
+LibCZIApiErrorCode libCZI_ReleaseCziDocumentInfo(CziDocumentInfoHandle czi_document_info, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (czi_document_info == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1391,11 +1456,17 @@ LibCZIApiErrorCode libCZI_ReleaseCziDocumentInfo(CziDocumentInfoHandle czi_docum
     delete shared_czi_document_info_wrapping_object;
     return LibCZIApi_ErrorCode_OK;
 }
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
 
 //****************************************************************************************************
 
-LibCZIApiErrorCode libCZI_AttachmentGetInfo(AttachmentObjectHandle attachment_object, AttachmentInfoInterop* attachment_info)
+LibCZIApiErrorCode libCZI_AttachmentGetInfo(AttachmentObjectHandle attachment_object, AttachmentInfoInterop* attachment_info, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (attachment_object == kInvalidObjectHandle || attachment_info == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1407,16 +1478,13 @@ LibCZIApiErrorCode libCZI_AttachmentGetInfo(AttachmentObjectHandle attachment_ob
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        const auto& attachment_info_data = shared_attachment_wrapping_object->shared_ptr_->GetAttachmentInfo();
-        CopyFromAttachmentInfoToAttachmentInfoInterop(attachment_info_data, *attachment_info);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    const auto& attachment_info_data = shared_attachment_wrapping_object->shared_ptr_->GetAttachmentInfo();
+    CopyFromAttachmentInfoToAttachmentInfoInterop(attachment_info_data, *attachment_info);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
 /// Copy the raw data from the specified attachment object to the specified memory buffer. The value of the 'size' parameter
@@ -1428,8 +1496,10 @@ LibCZIApiErrorCode libCZI_AttachmentGetInfo(AttachmentObjectHandle attachment_ob
 /// \param [out]    data                Pointer where the data is to be copied to. At most the initial content of 'size' bytes are copied.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-LibCZIApiErrorCode libCZI_AttachmentGetRawData(AttachmentObjectHandle attachment_object, std::uint64_t* size, void* data)
+LibCZIApiErrorCode libCZI_AttachmentGetRawData(AttachmentObjectHandle attachment_object, std::uint64_t* size, void* data, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (attachment_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1447,26 +1517,25 @@ LibCZIApiErrorCode libCZI_AttachmentGetRawData(AttachmentObjectHandle attachment
     }
 
     size_t size_of_destination = *size;
-    try
+    size_t actual_size;
+    const auto raw_data = shared_attachment_wrapping_object->shared_ptr_->GetRawData(&actual_size);
+    *size = actual_size;
+    if (data != nullptr)
     {
-        size_t actual_size;
-        const auto raw_data = shared_attachment_wrapping_object->shared_ptr_->GetRawData(&actual_size);
-        *size = actual_size;
-        if (data != nullptr)
-        {
-            memcpy(data, raw_data.get(), min(size_of_destination, actual_size));
-        }
+        memcpy(data, raw_data.get(), min(size_of_destination, actual_size));
+    }
 
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReleaseAttachment(AttachmentObjectHandle attachment_object)
+LibCZIApiErrorCode libCZI_ReleaseAttachment(AttachmentObjectHandle attachment_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (attachment_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1482,63 +1551,67 @@ LibCZIApiErrorCode libCZI_ReleaseAttachment(AttachmentObjectHandle attachment_ob
     delete shared_attachment_wrapping_object;
     return LibCZIApi_ErrorCode_OK;
 }
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
 
 //****************************************************************************************************
 
-LibCZIApiErrorCode libCZI_CreateOutputStreamForFileUTF8(const char* filename, bool overwrite, OutputStreamObjectHandle* output_stream_object)
+LibCZIApiErrorCode libCZI_CreateOutputStreamForFileUTF8(const char* filename, bool overwrite, OutputStreamObjectHandle* output_stream_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (filename == nullptr || output_stream_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
     }
 
     *output_stream_object = kInvalidObjectHandle;
-    try
-    {
-        const auto stream = libCZI::CreateOutputStreamForFileUtf8(filename, overwrite);
-        if (!stream)
-        {
-            return LibCZIApi_ErrorCode_UnspecifiedError;
-        }
-
-        auto shared_output_stream_wrapping_object = new SharedPtrWrapper<IOutputStream>{ stream };
-        *output_stream_object = reinterpret_cast<OutputStreamObjectHandle>(shared_output_stream_wrapping_object);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
+    const auto stream = libCZI::CreateOutputStreamForFileUtf8(filename, overwrite);
+    if (!stream)
     {
         return LibCZIApi_ErrorCode_UnspecifiedError;
     }
+
+    auto shared_output_stream_wrapping_object = new SharedPtrWrapper<IOutputStream>{ stream };
+    *output_stream_object = reinterpret_cast<OutputStreamObjectHandle>(shared_output_stream_wrapping_object);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_CreateOutputStreamForFileWide(const wchar_t* filename, bool overwrite, OutputStreamObjectHandle* output_stream_object)
+LibCZIApiErrorCode libCZI_CreateOutputStreamForFileWide(const wchar_t* filename, bool overwrite, OutputStreamObjectHandle* output_stream_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (filename == nullptr || output_stream_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
     }
 
     *output_stream_object = kInvalidObjectHandle;
-    try
-    {
-        const auto stream = libCZI::CreateOutputStreamForFile(filename, overwrite);
-        if (!stream)
-        {
-            return LibCZIApi_ErrorCode_UnspecifiedError;
-        }
-
-        auto shared_output_stream_wrapping_object = new SharedPtrWrapper<IOutputStream>{ stream };
-        *output_stream_object = reinterpret_cast<OutputStreamObjectHandle>(shared_output_stream_wrapping_object);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
+    const auto stream = libCZI::CreateOutputStreamForFile(filename, overwrite);
+    if (!stream)
     {
         return LibCZIApi_ErrorCode_UnspecifiedError;
     }
+
+    auto shared_output_stream_wrapping_object = new SharedPtrWrapper<IOutputStream>{ stream };
+    *output_stream_object = reinterpret_cast<OutputStreamObjectHandle>(shared_output_stream_wrapping_object);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReleaseOutputStream(OutputStreamObjectHandle output_stream_object)
+LibCZIApiErrorCode libCZI_ReleaseOutputStream(OutputStreamObjectHandle output_stream_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (output_stream_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1554,9 +1627,15 @@ LibCZIApiErrorCode libCZI_ReleaseOutputStream(OutputStreamObjectHandle output_st
     delete shared_output_stream_wrapping_object;
     return LibCZIApi_ErrorCode_OK;
 }
-
-LibCZIApiErrorCode libCZI_CreateOutputStreamFromExternal(const ExternalOutputStreamStructInterop* external_output_stream_struct, OutputStreamObjectHandle* output_stream_object)
+catch (...)
 {
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
+
+LibCZIApiErrorCode libCZI_CreateOutputStreamFromExternal(const ExternalOutputStreamStructInterop* external_output_stream_struct, OutputStreamObjectHandle* output_stream_object, ErrorInfoInterop* error_info)
+try
+{
+    ErrorInfo::Reset(error_info);
     if (external_output_stream_struct == nullptr || output_stream_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1573,11 +1652,17 @@ LibCZIApiErrorCode libCZI_CreateOutputStreamFromExternal(const ExternalOutputStr
     *output_stream_object = reinterpret_cast<OutputStreamObjectHandle>(shared_output_stream_wrapping_object);
     return LibCZIApi_ErrorCode_OK;
 }
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
 
 //****************************************************************************************************
 
-LibCZIApiErrorCode libCZI_CreateWriter(CziWriterObjectHandle* writer_object, const char* options)
+LibCZIApiErrorCode libCZI_CreateWriter(CziWriterObjectHandle* writer_object, const char* options, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (writer_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1587,26 +1672,25 @@ LibCZIApiErrorCode libCZI_CreateWriter(CziWriterObjectHandle* writer_object, con
 
     CZIWriterOptions writer_options;
     const bool writer_options_valid = ParameterHelpers::TryParseCZIWriterOptions(options, writer_options);
-    try
-    {
-        const auto writer = writer_options_valid ? libCZI::CreateCZIWriter(&writer_options) : libCZI::CreateCZIWriter();
-        if (!writer)
-        {
-            return LibCZIApi_ErrorCode_UnspecifiedError;
-        }
-
-        auto shared_writer_wrapping_object = new SharedPtrWrapper<ICziWriter>{ writer };
-        *writer_object = reinterpret_cast<CziWriterObjectHandle>(shared_writer_wrapping_object);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
+    const auto writer = writer_options_valid ? libCZI::CreateCZIWriter(&writer_options) : libCZI::CreateCZIWriter();
+    if (!writer)
     {
         return LibCZIApi_ErrorCode_UnspecifiedError;
     }
+
+    auto shared_writer_wrapping_object = new SharedPtrWrapper<ICziWriter>{ writer };
+    *writer_object = reinterpret_cast<CziWriterObjectHandle>(shared_writer_wrapping_object);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReleaseWriter(CziWriterObjectHandle writer_object)
+LibCZIApiErrorCode libCZI_ReleaseWriter(CziWriterObjectHandle writer_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (writer_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1622,9 +1706,15 @@ LibCZIApiErrorCode libCZI_ReleaseWriter(CziWriterObjectHandle writer_object)
     delete shared_writer_wrapping_object;
     return LibCZIApi_ErrorCode_OK;
 }
-
-LibCZIApiErrorCode libCZI_WriterClose(CziWriterObjectHandle writer_object)
+catch (...)
 {
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
+
+LibCZIApiErrorCode libCZI_WriterClose(CziWriterObjectHandle writer_object, ErrorInfoInterop* error_info)
+try
+{
+    ErrorInfo::Reset(error_info);
     if (writer_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1636,19 +1726,18 @@ LibCZIApiErrorCode libCZI_WriterClose(CziWriterObjectHandle writer_object)
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        shared_writer_wrapping_object->shared_ptr_->Close();
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    shared_writer_wrapping_object->shared_ptr_->Close();
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_WriterCreate(CziWriterObjectHandle writer_object, OutputStreamObjectHandle output_stream_object, const char* parameters)
+LibCZIApiErrorCode libCZI_WriterCreate(CziWriterObjectHandle writer_object, OutputStreamObjectHandle output_stream_object, const char* parameters, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (writer_object == kInvalidObjectHandle || output_stream_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1668,23 +1757,20 @@ LibCZIApiErrorCode libCZI_WriterCreate(CziWriterObjectHandle writer_object, Outp
 
     std::shared_ptr<libCZI::ICziWriterInfo> czi_writer_info;
     const bool czi_writer_info_valid = ParameterHelpers::TryParseCZIWriterInfo(parameters, czi_writer_info);
-    try
+    if (czi_writer_info_valid)
     {
-        if (czi_writer_info_valid)
-        {
-            shared_writer_wrapping_object->shared_ptr_->Create(shared_output_stream_wrapping_object->shared_ptr_, czi_writer_info);
-        }
-        else
-        {
-            shared_writer_wrapping_object->shared_ptr_->Create(shared_output_stream_wrapping_object->shared_ptr_, nullptr);
-        }
+        shared_writer_wrapping_object->shared_ptr_->Create(shared_output_stream_wrapping_object->shared_ptr_, czi_writer_info);
+    }
+    else
+    {
+        shared_writer_wrapping_object->shared_ptr_->Create(shared_output_stream_wrapping_object->shared_ptr_, nullptr);
+    }
 
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
 namespace
@@ -1746,8 +1832,10 @@ namespace
     }
 }
 
-LibCZIApiErrorCode libCZI_WriterAddSubBlock(CziWriterObjectHandle writer_object, const AddSubBlockInfoInterop* add_sub_block_info_interop)
+LibCZIApiErrorCode libCZI_WriterAddSubBlock(CziWriterObjectHandle writer_object, const AddSubBlockInfoInterop* add_sub_block_info_interop, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (writer_object == kInvalidObjectHandle || add_sub_block_info_interop == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1759,28 +1847,27 @@ LibCZIApiErrorCode libCZI_WriterAddSubBlock(CziWriterObjectHandle writer_object,
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
+    const auto compression_mode = libCZI::Utils::CompressionModeFromRawCompressionIdentifier(add_sub_block_info_interop->compression_mode_raw);
+    if (compression_mode == CompressionMode::UnCompressed)
     {
-        const auto compression_mode = libCZI::Utils::CompressionModeFromRawCompressionIdentifier(add_sub_block_info_interop->compression_mode_raw);
-        if (compression_mode == CompressionMode::UnCompressed)
-        {
-            WriterAddSubBlockUncompressed(shared_writer_wrapping_object->shared_ptr_, add_sub_block_info_interop);
-        }
-        else
-        {
-            WriterAddSubBlockCompressed(shared_writer_wrapping_object->shared_ptr_, add_sub_block_info_interop);
-        }
+        WriterAddSubBlockUncompressed(shared_writer_wrapping_object->shared_ptr_, add_sub_block_info_interop);
+    }
+    else
+    {
+        WriterAddSubBlockCompressed(shared_writer_wrapping_object->shared_ptr_, add_sub_block_info_interop);
+    }
 
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_WriterAddAttachment(CziWriterObjectHandle writer_object, const AddAttachmentInfoInterop* add_attachment_info_interop)
+LibCZIApiErrorCode libCZI_WriterAddAttachment(CziWriterObjectHandle writer_object, const AddAttachmentInfoInterop* add_attachment_info_interop, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (writer_object == kInvalidObjectHandle || add_attachment_info_interop == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1803,19 +1890,18 @@ LibCZIApiErrorCode libCZI_WriterAddAttachment(CziWriterObjectHandle writer_objec
     add_attachment_info.dataSize = add_attachment_info_interop->size_attachment_data;
     add_attachment_info.ptrData = add_attachment_info_interop->attachment_data;
 
-    try
-    {
-        shared_writer_wrapping_object->shared_ptr_->SyncAddAttachment(add_attachment_info);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    shared_writer_wrapping_object->shared_ptr_->SyncAddAttachment(add_attachment_info);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_WriterWriteMetadata(CziWriterObjectHandle writer_object, const WriteMetadataInfoInterop* write_metadata_info_interop)
+LibCZIApiErrorCode libCZI_WriterWriteMetadata(CziWriterObjectHandle writer_object, const WriteMetadataInfoInterop* write_metadata_info_interop, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (writer_object == kInvalidObjectHandle || write_metadata_info_interop == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1832,21 +1918,20 @@ LibCZIApiErrorCode libCZI_WriterWriteMetadata(CziWriterObjectHandle writer_objec
     write_metadata_info.szMetadataSize = write_metadata_info_interop->size_metadata;
     write_metadata_info.szMetadata = (const char*)write_metadata_info_interop->metadata;
 
-    try
-    {
-        shared_writer_wrapping_object->shared_ptr_->SyncWriteMetadata(write_metadata_info);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    shared_writer_wrapping_object->shared_ptr_->SyncWriteMetadata(write_metadata_info);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
 //****************************************************************************************************
 
-LibCZIApiErrorCode libCZI_CreateSingleChannelTileAccessor(CziReaderObjectHandle reader_object, SingleChannelScalingTileAccessorObjectHandle* accessor_object)
+LibCZIApiErrorCode libCZI_CreateSingleChannelTileAccessor(CziReaderObjectHandle reader_object, SingleChannelScalingTileAccessorObjectHandle* accessor_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle || accessor_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1858,26 +1943,25 @@ LibCZIApiErrorCode libCZI_CreateSingleChannelTileAccessor(CziReaderObjectHandle 
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        const auto accessor = shared_czi_reader_wrapping_object->shared_ptr_->CreateSingleChannelScalingTileAccessor();
-        if (!accessor)
-        {
-            return LibCZIApi_ErrorCode_UnspecifiedError;
-        }
-
-        auto accessor_wrapping_object = new SharedPtrWrapper<ISingleChannelScalingTileAccessor>{ accessor };
-        *accessor_object = reinterpret_cast<SingleChannelScalingTileAccessorObjectHandle>(accessor_wrapping_object);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
+    const auto accessor = shared_czi_reader_wrapping_object->shared_ptr_->CreateSingleChannelScalingTileAccessor();
+    if (!accessor)
     {
         return LibCZIApi_ErrorCode_UnspecifiedError;
     }
+
+    auto accessor_wrapping_object = new SharedPtrWrapper<ISingleChannelScalingTileAccessor>{ accessor };
+    *accessor_object = reinterpret_cast<SingleChannelScalingTileAccessorObjectHandle>(accessor_wrapping_object);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_SingleChannelTileAccessorCalcSize(SingleChannelScalingTileAccessorObjectHandle accessor_object, const IntRectInterop* roi, float zoom, IntSizeInterop* size)
+LibCZIApiErrorCode libCZI_SingleChannelTileAccessorCalcSize(SingleChannelScalingTileAccessorObjectHandle accessor_object, const IntRectInterop* roi, float zoom, IntSizeInterop* size, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (accessor_object == kInvalidObjectHandle || roi == nullptr || size == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1890,21 +1974,20 @@ LibCZIApiErrorCode libCZI_SingleChannelTileAccessorCalcSize(SingleChannelScaling
     }
 
     IntRect libczi_roi{ roi->x, roi->y, roi->w, roi->h };
-    try
-    {
-        const auto size_data = shared_accessor_wrapping_object->shared_ptr_->CalcSize(libczi_roi, zoom);
-        size->w = size_data.w;
-        size->h = size_data.h;
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    const auto size_data = shared_accessor_wrapping_object->shared_ptr_->CalcSize(libczi_roi, zoom);
+    size->w = size_data.w;
+    size->h = size_data.h;
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_SingleChannelTileAccessorGet(SingleChannelScalingTileAccessorObjectHandle accessor_object, const CoordinateInterop* coordinate, const IntRectInterop* roi, float zoom, const AccessorOptionsInterop* options, BitmapObjectHandle* bitmap_object)
+LibCZIApiErrorCode libCZI_SingleChannelTileAccessorGet(SingleChannelScalingTileAccessorObjectHandle accessor_object, const CoordinateInterop* coordinate, const IntRectInterop* roi, float zoom, const AccessorOptionsInterop* options, BitmapObjectHandle* bitmap_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (accessor_object == kInvalidObjectHandle || coordinate == nullptr || roi == nullptr || bitmap_object == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1920,27 +2003,27 @@ LibCZIApiErrorCode libCZI_SingleChannelTileAccessorGet(SingleChannelScalingTileA
     const auto libczi_coordinate = ParameterHelpers::ConvertCoordinateInteropToDimCoordinate(*coordinate);
     const auto libczi_options = ParameterHelpers::ConvertSingleChannelScalingTileAccessorOptionsInteropToLibCZI(options);
 
-    try
-    {
-        auto result_bitmap = shared_accessor_wrapping_object->shared_ptr_->Get(libczi_roi, &libczi_coordinate, zoom, &libczi_options);
+    auto result_bitmap = shared_accessor_wrapping_object->shared_ptr_->Get(libczi_roi, &libczi_coordinate, zoom, &libczi_options);
 
-        auto shared_bitmap_wrapping_object = new SharedPtrWrapper<IBitmapData>{ result_bitmap };
-        *bitmap_object = reinterpret_cast<BitmapObjectHandle>(shared_bitmap_wrapping_object);
+    auto shared_bitmap_wrapping_object = new SharedPtrWrapper<IBitmapData>{ result_bitmap };
+    *bitmap_object = reinterpret_cast<BitmapObjectHandle>(shared_bitmap_wrapping_object);
 
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::bad_alloc&)
-    {
-        return LibCZIApi_ErrorCode_OutOfMemory;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (const std::bad_alloc& exception)
+{
+    ErrorInfo::ReportException(error_info, exception);
+    return LibCZIApi_ErrorCode_OutOfMemory;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReleaseCreateSingleChannelTileAccessor(SingleChannelScalingTileAccessorObjectHandle accessor_object)
+LibCZIApiErrorCode libCZI_ReleaseCreateSingleChannelTileAccessor(SingleChannelScalingTileAccessorObjectHandle accessor_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (accessor_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1956,11 +2039,17 @@ LibCZIApiErrorCode libCZI_ReleaseCreateSingleChannelTileAccessor(SingleChannelSc
     delete shared_accessor_wrapping_object;
     return LibCZIApi_ErrorCode_OK;
 }
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
 
 //****************************************************************************************************
 
-LibCZIApiErrorCode libCZI_CompositorDoMultiChannelComposition(std::int32_t channelCount, const BitmapObjectHandle* source_bitmaps, const CompositionChannelInfoInterop* channel_info, BitmapObjectHandle* bitmap_object)
+LibCZIApiErrorCode libCZI_CompositorDoMultiChannelComposition(std::int32_t channelCount, const BitmapObjectHandle* source_bitmaps, const CompositionChannelInfoInterop* channel_info, BitmapObjectHandle* bitmap_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (channelCount <= 0)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -1986,22 +2075,21 @@ LibCZIApiErrorCode libCZI_CompositorDoMultiChannelComposition(std::int32_t chann
         channel_info_data[i] = ParameterHelpers::ConvertCompositionChannelInfoInteropToChannelInfo(channel_info + i);
     }
 
-    try
-    {
-        auto composed_bitmap = Compositors::ComposeMultiChannel_Bgr24(channelCount, source_bitmaps_data.get(), channel_info_data.get());
-        auto shared_bitmap_wrapping_object = new SharedPtrWrapper<IBitmapData>{ composed_bitmap };
-        *bitmap_object = reinterpret_cast<BitmapObjectHandle>(shared_bitmap_wrapping_object);
-        return LibCZIApi_ErrorCode_OK;
+    auto composed_bitmap = Compositors::ComposeMultiChannel_Bgr24(channelCount, source_bitmaps_data.get(), channel_info_data.get());
+    auto shared_bitmap_wrapping_object = new SharedPtrWrapper<IBitmapData>{ composed_bitmap };
+    *bitmap_object = reinterpret_cast<BitmapObjectHandle>(shared_bitmap_wrapping_object);
+    return LibCZIApi_ErrorCode_OK;
 
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_CompositorFillOutCompositionChannelInfoInterop(DisplaySettingsHandle display_settings_handle, int channel_index, bool sixteen_or_eight_bits_lut, CompositionChannelInfoInterop* composition_channel_info_interop)
+LibCZIApiErrorCode libCZI_CompositorFillOutCompositionChannelInfoInterop(DisplaySettingsHandle display_settings_handle, int channel_index, bool sixteen_or_eight_bits_lut, CompositionChannelInfoInterop* composition_channel_info_interop, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (display_settings_handle == kInvalidObjectHandle || composition_channel_info_interop == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -2013,26 +2101,25 @@ LibCZIApiErrorCode libCZI_CompositorFillOutCompositionChannelInfoInterop(Display
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
-    {
-        ParameterHelpers::FillOutCompositionChannelInfoFromDisplaySettings(
-            shared_display_settings_wrapping_object->shared_ptr_.get(),
-            channel_index,
-            sixteen_or_eight_bits_lut,
-            *composition_channel_info_interop);
+    ParameterHelpers::FillOutCompositionChannelInfoFromDisplaySettings(
+        shared_display_settings_wrapping_object->shared_ptr_.get(),
+        channel_index,
+        sixteen_or_eight_bits_lut,
+        *composition_channel_info_interop);
 
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
 //****************************************************************************************************
 
-LibCZIApiErrorCode libCZI_DisplaySettingsGetChannelDisplaySettings(DisplaySettingsHandle display_settings_handle, int channel_id, ChannelDisplaySettingsHandle* channel_display_setting)
+LibCZIApiErrorCode libCZI_DisplaySettingsGetChannelDisplaySettings(DisplaySettingsHandle display_settings_handle, int channel_id, ChannelDisplaySettingsHandle* channel_display_setting, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (display_settings_handle == kInvalidObjectHandle || channel_display_setting == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -2044,25 +2131,24 @@ LibCZIApiErrorCode libCZI_DisplaySettingsGetChannelDisplaySettings(DisplaySettin
         return LibCZIApi_ErrorCode_InvalidHandle;
     }
 
-    try
+    const auto channel_display_settings = shared_display_settings_wrapping_object->shared_ptr_->GetChannelDisplaySettings(channel_id);
+    if (!channel_display_settings)
     {
-        const auto channel_display_settings = shared_display_settings_wrapping_object->shared_ptr_->GetChannelDisplaySettings(channel_id);
-        if (!channel_display_settings)
-        {
-            return LibCZIApi_ErrorCode_IndexOutOfRange;
-        }
+        return LibCZIApi_ErrorCode_IndexOutOfRange;
+    }
 
-        *channel_display_setting = reinterpret_cast<ChannelDisplaySettingsHandle>(new SharedPtrWrapper<libCZI::IChannelDisplaySetting>{ channel_display_settings });
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    *channel_display_setting = reinterpret_cast<ChannelDisplaySettingsHandle>(new SharedPtrWrapper<libCZI::IChannelDisplaySetting>{ channel_display_settings });
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_ReleaseDisplaySettings(DisplaySettingsHandle writer_object)
+LibCZIApiErrorCode libCZI_ReleaseDisplaySettings(DisplaySettingsHandle writer_object, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (writer_object == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -2078,11 +2164,17 @@ LibCZIApiErrorCode libCZI_ReleaseDisplaySettings(DisplaySettingsHandle writer_ob
     delete shared_display_settings_wrapping_object;
     return LibCZIApi_ErrorCode_OK;
 }
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
 
 //****************************************************************************************************
 
-LibCZIApiErrorCode libCZI_ReleaseChannelDisplaySettings(ChannelDisplaySettingsHandle channel_display_settings_handle)
+LibCZIApiErrorCode libCZI_ReleaseChannelDisplaySettings(ChannelDisplaySettingsHandle channel_display_settings_handle, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (channel_display_settings_handle == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -2098,50 +2190,53 @@ LibCZIApiErrorCode libCZI_ReleaseChannelDisplaySettings(ChannelDisplaySettingsHa
     delete shared_channel_display_settings_wrapping_object;
     return LibCZIApi_ErrorCode_OK;
 }
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
+}
 
 //****************************************************************************************************
 
-LibCZIApiErrorCode libCZI_Utility_ParseCoordinate(const char* coordinate_string, CoordinateInterop* coordinate)
+LibCZIApiErrorCode libCZI_Utility_ParseCoordinate(const char* coordinate_string, CoordinateInterop* coordinate, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (coordinate_string == nullptr || coordinate == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
     }
 
-    try
-    {
-        CDimCoordinate parsed_coordinate;
-        if (!Utils::StringToDimCoordinate(coordinate_string, &parsed_coordinate))
-        {
-            return LibCZIApi_ErrorCode_InvalidArgument;
-        }
+    const CDimCoordinate parsed_coordinate = CDimCoordinate::Parse(coordinate_string);
 
-        *coordinate = ParameterHelpers::ConvertIDimCoordinateToCoordinateInterop(&parsed_coordinate);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    *coordinate = ParameterHelpers::ConvertIDimCoordinateToCoordinateInterop(&parsed_coordinate);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (const LibCZIStringParseException& exception)
+{
+    ErrorInfo::ReportException(error_info, exception);
+    return LibCZIApi_ErrorCode_InvalidArgument;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
-LibCZIApiErrorCode libCZI_Utility_ParseDimBounds(const char* dimension_bounds_string, DimBoundsInterop* dim_bounds)
+LibCZIApiErrorCode libCZI_Utility_ParseDimBounds(const char* dimension_bounds_string, DimBoundsInterop* dim_bounds, ErrorInfoInterop* error_info)
+try
 {
+    ErrorInfo::Reset(error_info);
     if (dimension_bounds_string == nullptr || dim_bounds == nullptr)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
     }
 
-    try
-    {
-        const CDimBounds parsed_dimension_bounds = CDimBounds::Parse(dimension_bounds_string);
-        *dim_bounds = ParameterHelpers::ConvertDimBoundsToDimBoundsInterop(&parsed_dimension_bounds);
-        return LibCZIApi_ErrorCode_OK;
-    }
-    catch (const std::exception&)
-    {
-        return LibCZIApi_ErrorCode_UnspecifiedError;
-    }
+    const CDimBounds parsed_dimension_bounds = CDimBounds::Parse(dimension_bounds_string);
+    *dim_bounds = ParameterHelpers::ConvertDimBoundsToDimBoundsInterop(&parsed_dimension_bounds);
+    return LibCZIApi_ErrorCode_OK;
+}
+catch (...)
+{
+    return ErrorInfo::TranslateCurrentException(error_info);
 }
 
 namespace
@@ -2191,8 +2286,9 @@ namespace
     }
 }
 
-LibCZIApiErrorCode libCZI_Utility_GetCoordinateValue(const CoordinateInterop* coordinate, std::uint32_t dimension, std::int32_t* value)
+LibCZIApiErrorCode libCZI_Utility_GetCoordinateValue(const CoordinateInterop* coordinate, std::uint32_t dimension, std::int32_t* value, ErrorInfoInterop* error_info)
 {
+    ErrorInfo::Reset(error_info);
     const auto bit = DimensionBit(dimension);
     if (coordinate == nullptr || value == nullptr || bit == 0 || !IsValidDimensionMask(coordinate->dimensions_valid))
     {
@@ -2208,8 +2304,9 @@ LibCZIApiErrorCode libCZI_Utility_GetCoordinateValue(const CoordinateInterop* co
     return LibCZIApi_ErrorCode_OK;
 }
 
-LibCZIApiErrorCode libCZI_Utility_SetCoordinateValue(CoordinateInterop* coordinate, std::uint32_t dimension, std::int32_t value)
+LibCZIApiErrorCode libCZI_Utility_SetCoordinateValue(CoordinateInterop* coordinate, std::uint32_t dimension, std::int32_t value, ErrorInfoInterop* error_info)
 {
+    ErrorInfo::Reset(error_info);
     const auto bit = DimensionBit(dimension);
     if (coordinate == nullptr || bit == 0 || !IsValidDimensionMask(coordinate->dimensions_valid))
     {
@@ -2227,8 +2324,9 @@ LibCZIApiErrorCode libCZI_Utility_SetCoordinateValue(CoordinateInterop* coordina
     return LibCZIApi_ErrorCode_OK;
 }
 
-LibCZIApiErrorCode libCZI_Utility_ClearCoordinateDimension(CoordinateInterop* coordinate, std::uint32_t dimension)
+LibCZIApiErrorCode libCZI_Utility_ClearCoordinateDimension(CoordinateInterop* coordinate, std::uint32_t dimension, ErrorInfoInterop* error_info)
 {
+    ErrorInfo::Reset(error_info);
     const auto bit = DimensionBit(dimension);
     if (coordinate == nullptr || bit == 0 || !IsValidDimensionMask(coordinate->dimensions_valid))
     {
@@ -2245,8 +2343,9 @@ LibCZIApiErrorCode libCZI_Utility_ClearCoordinateDimension(CoordinateInterop* co
     return LibCZIApi_ErrorCode_OK;
 }
 
-LibCZIApiErrorCode libCZI_Utility_GetDimBoundsInterval(const DimBoundsInterop* dim_bounds, std::uint32_t dimension, std::int32_t* start, std::int32_t* size)
+LibCZIApiErrorCode libCZI_Utility_GetDimBoundsInterval(const DimBoundsInterop* dim_bounds, std::uint32_t dimension, std::int32_t* start, std::int32_t* size, ErrorInfoInterop* error_info)
 {
+    ErrorInfo::Reset(error_info);
     const auto bit = DimensionBit(dimension);
     if (dim_bounds == nullptr || start == nullptr || size == nullptr || bit == 0 || !IsValidDimensionMask(dim_bounds->dimensions_valid))
     {
@@ -2264,8 +2363,9 @@ LibCZIApiErrorCode libCZI_Utility_GetDimBoundsInterval(const DimBoundsInterop* d
     return LibCZIApi_ErrorCode_OK;
 }
 
-LibCZIApiErrorCode libCZI_Utility_SetDimBoundsInterval(DimBoundsInterop* dim_bounds, std::uint32_t dimension, std::int32_t start, std::int32_t size)
+LibCZIApiErrorCode libCZI_Utility_SetDimBoundsInterval(DimBoundsInterop* dim_bounds, std::uint32_t dimension, std::int32_t start, std::int32_t size, ErrorInfoInterop* error_info)
 {
+    ErrorInfo::Reset(error_info);
     const auto bit = DimensionBit(dimension);
     if (dim_bounds == nullptr || bit == 0 || !IsValidDimensionMask(dim_bounds->dimensions_valid))
     {
@@ -2286,8 +2386,9 @@ LibCZIApiErrorCode libCZI_Utility_SetDimBoundsInterval(DimBoundsInterop* dim_bou
     return LibCZIApi_ErrorCode_OK;
 }
 
-LibCZIApiErrorCode libCZI_Utility_ClearDimBoundsDimension(DimBoundsInterop* dim_bounds, std::uint32_t dimension)
+LibCZIApiErrorCode libCZI_Utility_ClearDimBoundsDimension(DimBoundsInterop* dim_bounds, std::uint32_t dimension, ErrorInfoInterop* error_info)
 {
+    ErrorInfo::Reset(error_info);
     const auto bit = DimensionBit(dimension);
     if (dim_bounds == nullptr || bit == 0 || !IsValidDimensionMask(dim_bounds->dimensions_valid))
     {
@@ -2306,8 +2407,9 @@ LibCZIApiErrorCode libCZI_Utility_ClearDimBoundsDimension(DimBoundsInterop* dim_
     return LibCZIApi_ErrorCode_OK;
 }
 
-LibCZIApiErrorCode libCZI_Utility_GetValidDimensions(std::uint32_t dimensions_valid, std::uint32_t* dimensions, std::uint32_t dimensions_capacity, std::uint32_t* dimension_count)
+LibCZIApiErrorCode libCZI_Utility_GetValidDimensions(std::uint32_t dimensions_valid, std::uint32_t* dimensions, std::uint32_t dimensions_capacity, std::uint32_t* dimension_count, ErrorInfoInterop* error_info)
 {
+    ErrorInfo::Reset(error_info);
     if (dimensions == nullptr || dimension_count == nullptr || !IsValidDimensionMask(dimensions_valid) ||
         dimensions_capacity < CountDimensionBits(dimensions_valid))
     {

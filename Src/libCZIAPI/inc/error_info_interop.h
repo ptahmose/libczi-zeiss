@@ -13,7 +13,15 @@ enum class ExceptionInfoKind : std::uint32_t
     LibCZI = 1,           ///< A libCZI exception without a more specific record.
     Io = 2,               ///< A LibCZIIOException with an IoExceptionInfoInterop record.
     CziParse = 3,         ///< A LibCZICZIParseException with a CziParseExceptionInfoInterop record.
-    SegmentNotPresent = 4 ///< A LibCZISegmentNotPresent with only the common header.
+    SegmentNotPresent = 4, ///< A LibCZISegmentNotPresent with only the common header.
+    StringParse = 5, ///< A LibCZIStringParseException with a StringParseExceptionInfoInterop record.
+    Accessor = 6, ///< A LibCZIAccessorException with a AccessorExceptionInfoInterop record.
+    Write = 7, ///< A LibCZIWriteException with a WriteExceptionInfoInterop record.
+    ReaderWrite = 8, ///< A LibCZIReaderWriteException with a ReaderWriteExceptionInfoInterop record.
+    MetadataBuilder = 9, ///< A LibCZIMetadataBuilderException with a MetadataBuilderExceptionInfoInterop record.
+    Metadata = 10, ///< A LibCZIMetadataException with a MetadataExceptionInfoInterop record.
+    InvalidPlaneCoordinate = 11, ///< A LibCZIInvalidPlaneCoordinateException with only the common header.
+    XmlParse = 12 ///< A LibCZIXmlParseException with only the common header.
 };
 
 /// Identifies the reason for a CZI parsing failure.
@@ -25,6 +33,63 @@ enum class CziParseExceptionReason : std::uint32_t
     NonConformingSubBlockDimensionEntry = 3,    ///< A sub-block dimension entry did not conform to the format.
     SubBlockDirectoryToSubBlockHeaderMismatch = 4, ///< The directory and sub-block header disagreed.
     InternalError = 5                           ///< The parser detected an internal error.
+};
+
+/// Identifies the reason reported by LibCZIStringParseException.
+enum class StringParseExceptionReason : std::uint32_t
+{
+    Unknown = 0, ///< No recognized reason.
+    InvalidSyntax = 1,
+    DuplicateDimension = 2,
+    FromGreaterThanTo = 3,
+    Unspecified = 4
+};
+
+/// Identifies the reason reported by LibCZIAccessorException.
+enum class AccessorExceptionReason : std::uint32_t
+{
+    Unknown = 0, ///< No recognized reason.
+    CouldntDeterminePixelType = 1,
+    InternalInconsistency = 2,
+    Unspecified = 3
+};
+
+/// Identifies the reason reported by LibCZIWriteException.
+enum class WriteExceptionReason : std::uint32_t
+{
+    Unknown = 0, ///< No recognized reason.
+    AddCoordinateContainsUnexpectedDimension = 1,
+    AddCoordinateAlreadyExisting = 2,
+    AddAttachmentAlreadyExisting = 3,
+    NotEnoughDataWritten = 4,
+    GetDataCallError = 5,
+    SubBlockCoordinateOutOfBounds = 6,
+    SubBlockCoordinateInsufficient = 7
+};
+
+/// Identifies the reason reported by LibCZIReaderWriteException.
+enum class ReaderWriteExceptionReason : std::uint32_t
+{
+    Unknown = 0, ///< No recognized reason.
+    InvalidSubBlkId = 1,
+    InvalidAttachmentId = 2,
+    AddCoordinateAlreadyExisting = 3,
+    AddAttachmentAlreadyExisting = 4
+};
+
+/// Identifies the reason reported by LibCZIMetadataBuilderException.
+enum class MetadataBuilderExceptionReason : std::uint32_t
+{
+    Unknown = 0, ///< No recognized reason.
+    InvalidPath = 1,
+    CannotSetValueToNode = 2
+};
+
+/// Identifies the reason reported by LibCZIMetadataException.
+enum class MetadataExceptionReason : std::uint32_t
+{
+    Unknown = 0, ///< No recognized reason.
+    InvalidPath = 1
 };
 
 #pragma pack(push, 4)
@@ -50,6 +115,49 @@ struct CziParseExceptionInfoInterop
 {
     ExceptionInfoInterop header;    ///< Common header with kind ExceptionInfoKind::CziParse.
     CziParseExceptionReason reason; ///< The parser's reason for rejecting the data.
+};
+
+/// Information about an exception with kind ExceptionInfoKind::StringParse.
+struct StringParseExceptionInfoInterop
+{
+    ExceptionInfoInterop header; ///< Common exception header.
+    StringParseExceptionReason reason; ///< The reason reported by the exception.
+    std::int32_t chars_parsed; ///< Number of characters parsed successfully, or a negative value if unavailable.
+};
+
+/// Information about an exception with kind ExceptionInfoKind::Accessor.
+struct AccessorExceptionInfoInterop
+{
+    ExceptionInfoInterop header; ///< Common exception header.
+    AccessorExceptionReason reason; ///< The reason reported by the exception.
+};
+
+/// Information about an exception with kind ExceptionInfoKind::Write.
+struct WriteExceptionInfoInterop
+{
+    ExceptionInfoInterop header; ///< Common exception header.
+    WriteExceptionReason reason; ///< The reason reported by the exception.
+};
+
+/// Information about an exception with kind ExceptionInfoKind::ReaderWrite.
+struct ReaderWriteExceptionInfoInterop
+{
+    ExceptionInfoInterop header; ///< Common exception header.
+    ReaderWriteExceptionReason reason; ///< The reason reported by the exception.
+};
+
+/// Information about an exception with kind ExceptionInfoKind::MetadataBuilder.
+struct MetadataBuilderExceptionInfoInterop
+{
+    ExceptionInfoInterop header; ///< Common exception header.
+    MetadataBuilderExceptionReason reason; ///< The reason reported by the exception.
+};
+
+/// Information about an exception with kind ExceptionInfoKind::Metadata.
+struct MetadataExceptionInfoInterop
+{
+    ExceptionInfoInterop header; ///< Common exception header.
+    MetadataExceptionReason reason; ///< The reason reported by the exception.
 };
 
 /// Optional diagnostics for one libCZIAPI call. Pass nullptr to skip diagnostics.
