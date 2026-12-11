@@ -70,6 +70,27 @@ approach can sit behind a wrapper that provides dimension-keyed access and
 iteration and represents an absent dimension using the language's
 optional-value convention.
 
+Reader open diagnostics
+-----------------------
+
+``libCZI_ReaderOpen`` accepts an optional final ``ErrorInfoInterop*``
+argument. Pass ``nullptr`` to skip diagnostics. When opening raises an
+exception, the diagnostics can include its message and a typed exception
+record. The return code still describes the outcome of the operation.
+
+Supply a message buffer and its capacity in bytes to receive a
+null-terminated message. The reported length excludes the terminator and
+lets the caller detect truncation. If the caller requests an allocated
+fallback, the API attempts to allocate the full message only when the
+caller buffer is absent or too small. Release that copy with
+``libCZI_Free``. An optional exception record can provide details such
+as an I/O offset and read size or a CZI parse reason. Release the record
+with ``libCZI_Free``.
+
+The extra parameter changes the binary signature of ``libCZI_ReaderOpen``.
+Rebuild native callers and update foreign-function declarations for this
+version of the library.
+
 Versioning of API
 ^^^^^^^^^^^^^^^^^
 To ensure consistency and reliability, the libCZI API uses semantic versioning scheme 2.0. This approach provides a structured method for version control, allowing developers to understand the nature of changes and updates made to the API. The version number is meticulously maintained in the top-level VersionNumber.txt file, which serves as the definitive source for the API's version information. It is crucial that any modifications to the API are accompanied by an appropriate update to this version number, reflecting the scope and impact of the changes.

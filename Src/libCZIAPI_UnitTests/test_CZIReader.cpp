@@ -4,12 +4,108 @@
 
 #include <gtest/gtest.h>
 #include <libCZIApi.h>
+#include <memory>
 
 #include "testdata.h"
 #include "utilities.h"
 #include "MemoryInputStream.h"
 
 using namespace std;
+
+TEST(CZIAPI_Reader, ReaderOpenReportsMessageAndTypedException)
+{
+    struct ReadState
+    {
+        bool fail = true;
+        std::uint64_t offset = 0;
+        std::uint64_t size = 0;
+    } state;
+
+    ExternalInputStreamStructInterop external_stream{};
+    external_stream.opaque_handle1 = reinterpret_cast<std::uintptr_t>(&state);
+    external_stream.read_function = [](std::uintptr_t handle, std::uintptr_t, std::uint64_t offset,
+                                        void*, std::uint64_t size, std::uint64_t* bytes_read,
+                                        ExternalStreamErrorInfoInterop* error) -> std::int32_t
+        {
+            auto& read = *reinterpret_cast<ReadState*>(handle);
+            read.offset = offset;
+            read.size = size;
+            *bytes_read = 0;
+            if (read.fail)
+            {
+                error->error_code = kStreamErrorCode_UnspecifiedError;
+                return 1;
+            }
+
+            return 0;
+        };
+    external_stream.close_function = [](std::uintptr_t, std::uintptr_t) {};
+
+    InputStreamObjectHandle stream;
+    ASSERT_EQ(libCZI_CreateInputStreamFromExternal(&external_stream, &stream), LibCZIApi_ErrorCode_OK);
+    CziReaderObjectHandle reader;
+    ASSERT_EQ(libCZI_CreateReader(&reader), LibCZIApi_ErrorCode_OK);
+    const ReaderOpenInfoInterop open_info{stream};
+
+    char buffer[5]{};
+    char* allocated_message = nullptr;
+    ExceptionInfoInterop* exception = nullptr;
+    ErrorInfoInterop error{buffer, sizeof(buffer), 0, &allocated_message, &exception};
+    constexpr char expected_message[] = "Error reading FileHeaderSegment";
+    EXPECT_EQ(libCZI_ReaderOpen(reader, &open_info, &error), LibCZIApi_ErrorCode_UnspecifiedError);
+    const std::unique_ptr<char, decltype(&libCZI_Free)> message_owner(allocated_message, libCZI_Free);
+    const std::unique_ptr<ExceptionInfoInterop, decltype(&libCZI_Free)> io_owner(exception, libCZI_Free);
+    EXPECT_STREQ(buffer, "Erro");
+    EXPECT_EQ(error.message_length, sizeof(expected_message) - 1);
+    EXPECT_STREQ(message_owner.get(), expected_message);
+    if (exception != nullptr && exception->kind == ExceptionInfoKind::Io && exception->size == sizeof(IoExceptionInfoInterop))
+    {
+        const auto* io = reinterpret_cast<const IoExceptionInfoInterop*>(exception);
+        EXPECT_EQ(io->stream_offset, state.offset);
+        EXPECT_GT(state.size, 0u);
+        EXPECT_EQ(io->attempted_read_size, state.size);
+    }
+    else
+    {
+        ADD_FAILURE() << "Expected an I/O exception record";
+    }
+
+    char exact_buffer[sizeof(expected_message)]{};
+    error.message_buffer = exact_buffer;
+    error.message_capacity = sizeof(exact_buffer);
+    error.exception_info = nullptr;
+    EXPECT_EQ(libCZI_ReaderOpen(reader, &open_info, &error), LibCZIApi_ErrorCode_UnspecifiedError);
+    EXPECT_STREQ(exact_buffer, expected_message);
+    EXPECT_EQ(allocated_message, nullptr);
+    libCZI_Free(allocated_message);
+
+    state.fail = false;
+    error.message_buffer = nullptr;
+    error.exception_info = &exception;
+    EXPECT_EQ(libCZI_ReaderOpen(reader, &open_info, &error), LibCZIApi_ErrorCode_UnspecifiedError);
+    const std::unique_ptr<char, decltype(&libCZI_Free)> parse_message_owner(allocated_message, libCZI_Free);
+    const std::unique_ptr<ExceptionInfoInterop, decltype(&libCZI_Free)> parse_owner(exception, libCZI_Free);
+    EXPECT_NE(parse_message_owner.get(), nullptr);
+    EXPECT_GT(error.message_length, 0u);
+    if (exception != nullptr && exception->kind == ExceptionInfoKind::CziParse && exception->size == sizeof(CziParseExceptionInfoInterop))
+    {
+        const auto* parse = reinterpret_cast<const CziParseExceptionInfoInterop*>(exception);
+        EXPECT_EQ(parse->reason, CziParseExceptionReason::NotEnoughData);
+    }
+    else
+    {
+        ADD_FAILURE() << "Expected a CZI parse exception record";
+    }
+
+    error.message_buffer = exact_buffer;
+    EXPECT_EQ(libCZI_ReaderOpen(reader, nullptr, &error), LibCZIApi_ErrorCode_InvalidArgument);
+    EXPECT_STREQ(exact_buffer, "");
+    EXPECT_EQ(error.message_length, 0u);
+    EXPECT_EQ(allocated_message, nullptr);
+    EXPECT_EQ(exception, nullptr);
+    EXPECT_EQ(libCZI_ReleaseReader(reader), LibCZIApi_ErrorCode_OK);
+    EXPECT_EQ(libCZI_ReleaseInputStream(stream), LibCZIApi_ErrorCode_OK);
+}
 
 TEST(CZIAPI_Reader, ConstructExternalInputStreamAndOpenCZIAndCheck)
 {
@@ -44,7 +140,7 @@ TEST(CZIAPI_Reader, ConstructExternalInputStreamAndOpenCZIAndCheck)
 
     ReaderOpenInfoInterop reader_open_info;
     reader_open_info.streamObject = stream_object;
-    error_code = libCZI_ReaderOpen(reader_object, &reader_open_info);
+    error_code = libCZI_ReaderOpen(reader_object, &reader_open_info, nullptr);
     ASSERT_EQ(LibCZIApi_ErrorCode_OK, error_code);
 
     error_code = libCZI_ReleaseInputStream(stream_object);
@@ -110,7 +206,7 @@ TEST(CZIAPI_Reader, GetDisplaySettingsOnCziWithoutDisplaySettingNodeReportsFailu
 
     ReaderOpenInfoInterop reader_open_info;
     reader_open_info.streamObject = stream_object;
-    error_code = libCZI_ReaderOpen(reader_object, &reader_open_info);
+    error_code = libCZI_ReaderOpen(reader_object, &reader_open_info, nullptr);
     ASSERT_EQ(LibCZIApi_ErrorCode_OK, error_code);
 
     error_code = libCZI_ReleaseInputStream(stream_object);
@@ -187,7 +283,7 @@ TEST(CZIAPI_Reader, ConstructCziAndOpenCziAndCheckContent)
 
     ReaderOpenInfoInterop reader_open_info;
     reader_open_info.streamObject = stream_object;
-    error_code = libCZI_ReaderOpen(reader_object, &reader_open_info);
+    error_code = libCZI_ReaderOpen(reader_object, &reader_open_info, nullptr);
     ASSERT_EQ(LibCZIApi_ErrorCode_OK, error_code);
 
     error_code = libCZI_ReleaseInputStream(stream_object);
@@ -275,7 +371,7 @@ TEST(CZIAPI_Reader, ConstructMultiSceneCziAndOpenCziAndCheckContent)
 
     ReaderOpenInfoInterop reader_open_info;
     reader_open_info.streamObject = stream_object;
-    error_code = libCZI_ReaderOpen(reader_object, &reader_open_info);
+    error_code = libCZI_ReaderOpen(reader_object, &reader_open_info, nullptr);
     ASSERT_EQ(LibCZIApi_ErrorCode_OK, error_code);
 
     error_code = libCZI_ReleaseInputStream(stream_object);
@@ -358,7 +454,7 @@ TEST(CZIAPI_Reader, ConstructExternalInputStreamAndTryGetSubBlockInfoForIndex)
 
     ReaderOpenInfoInterop reader_open_info;
     reader_open_info.streamObject = stream_object;
-    error_code = libCZI_ReaderOpen(reader_object, &reader_open_info);
+    error_code = libCZI_ReaderOpen(reader_object, &reader_open_info, nullptr);
     ASSERT_EQ(LibCZIApi_ErrorCode_OK, error_code);
 
     error_code = libCZI_ReleaseInputStream(stream_object);

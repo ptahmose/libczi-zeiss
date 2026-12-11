@@ -6,6 +6,7 @@
 
 #include "importexport.h"
 #include "errorcodes.h"
+#include "error_info_interop.h"
 #include "ObjectHandles.h"
 #include "versioninfo_structs.h"
 #include "inputstream_class_info_struct.h"
@@ -68,11 +69,13 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CreateReader(CziReaderObjectHan
 /// Instruct the specified reader-object to open a CZI-document. The 'open_info' parameter contains
 /// a handle to a stream-object which is used to read the document.
 ///
-/// \param  reader_object A handle representing the reader-object.
-/// \param  open_info     Parameters controlling the operation.
+/// \param          reader_object  A handle representing the reader object.
+/// \param          open_info      Parameters controlling the operation.
+/// \param [in,out] error_info     Optional diagnostic outputs for exceptions raised while opening.
+///                               Pass nullptr to skip diagnostics.
 ///
 /// \returns    An error-code indicating success or failure of the operation.
-EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderOpen(CziReaderObjectHandle reader_object, const ReaderOpenInfoInterop* open_info);
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_ReaderOpen(CziReaderObjectHandle reader_object, const ReaderOpenInfoInterop* open_info, ErrorInfoInterop* error_info);
 
 /// Get information about the file-header of the CZI document. The information is put into the 'file_header_info_interop' structure.
 /// This file_header_info_interop structure contains the GUID of the CZI document and the version levels of CZI.

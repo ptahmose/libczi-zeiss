@@ -141,7 +141,7 @@ TEST(CZIAPI_Accessors, SingleChannelScalingTileAccessorScenario1)
 
     ReaderOpenInfoInterop reader_open_info;
     reader_open_info.streamObject = stream_object;
-    error_code = libCZI_ReaderOpen(reader_object, &reader_open_info);
+    error_code = libCZI_ReaderOpen(reader_object, &reader_open_info, nullptr);
     ASSERT_EQ(LibCZIApi_ErrorCode_OK, error_code);
 
     error_code = libCZI_ReleaseInputStream(stream_object);

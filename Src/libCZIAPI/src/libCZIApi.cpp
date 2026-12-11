@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "../inc/libCZIApi.h"
+#include "errorinfo.h"
 #include "sharedptrwrapper.h"
 #include <string>
 #include <sstream>
@@ -169,8 +170,9 @@ LibCZIApiErrorCode libCZI_CreateReader(CziReaderObjectHandle* reader_object)
     return LibCZIApi_ErrorCode_OK;
 }
 
-LibCZIApiErrorCode libCZI_ReaderOpen(CziReaderObjectHandle reader_object, const ReaderOpenInfoInterop* open_info)
+LibCZIApiErrorCode libCZI_ReaderOpen(CziReaderObjectHandle reader_object, const ReaderOpenInfoInterop* open_info, ErrorInfoInterop* error_info)
 {
+    ErrorInfo::Reset(error_info);
     if (reader_object == kInvalidObjectHandle || open_info == nullptr || open_info->streamObject == kInvalidObjectHandle)
     {
         return LibCZIApi_ErrorCode_InvalidArgument;
@@ -187,8 +189,15 @@ LibCZIApiErrorCode libCZI_ReaderOpen(CziReaderObjectHandle reader_object, const 
     {
         shared_czi_reader_wrapping_object->shared_ptr_->Open(shared_input_stream_wrapping_object->shared_ptr_, nullptr);
     }
-    catch (const std::exception&)
+    catch (const std::exception& exception)
     {
+        // Capture the diagnostic while the exception and its what() text are alive.
+        ErrorInfo::ReportException(error_info, exception);
+        return LibCZIApi_ErrorCode_UnspecifiedError;
+    }
+    catch (...)
+    {
+        // A non-standard exception has no std::exception diagnostic to copy.
         return LibCZIApi_ErrorCode_UnspecifiedError;
     }
 
