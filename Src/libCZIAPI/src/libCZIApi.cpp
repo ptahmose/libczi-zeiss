@@ -2428,3 +2428,51 @@ LibCZIApiErrorCode libCZI_Utility_GetValidDimensions(std::uint32_t dimensions_va
     *dimension_count = count;
     return LibCZIApi_ErrorCode_OK;
 }
+
+LibCZIApiErrorCode libCZI_CziDocumentInfoGetDefaultDisplaySettings(CziReaderObjectHandle reader_object, DisplaySettingsHandle* display_settings_handle, ErrorInfoInterop* error_info)
+{
+    try
+    {
+        ErrorInfo::Reset(error_info);
+        if (reader_object == kInvalidObjectHandle || display_settings_handle == nullptr)
+        {
+            return LibCZIApi_ErrorCode_InvalidArgument;
+        }
+
+        auto shared_czi_reader_wrapping_object = reinterpret_cast<SharedPtrWrapper<ICZIReader>*>(reader_object);
+        if (!shared_czi_reader_wrapping_object->IsValid())
+        {
+            return LibCZIApi_ErrorCode_InvalidHandle;
+        }
+
+        const auto statistics = shared_czi_reader_wrapping_object->shared_ptr_->GetStatistics();
+        int size_c, start_c;
+        if (!statistics.dimBounds.TryGetInterval(DimensionIndex::C, &start_c, &size_c))
+        {
+            // TODO(JBL): ...work this out better, but for now, if the C-dimension is not present, we cannot get default display settings.
+            return LibCZIApi_ErrorCode_InvalidArgument;
+        }
+
+        DisplaySettingsPOD display_settings_pod;
+        for (int c = start_c; c < start_c + size_c; ++c)
+        {
+            ChannelDisplaySettingsPOD channel_display_settings_pod;
+            channel_display_settings_pod.Clear();
+            channel_display_settings_pod.isEnabled = true;
+            display_settings_pod.channelDisplaySettings.emplace(c, channel_display_settings_pod);
+        }
+
+        auto display_settings = DisplaySettingsPOD::CreateIDisplaySettingSp(display_settings_pod);
+        if (!display_settings)
+        {
+            return LibCZIApi_ErrorCode_UnspecifiedError;
+        }
+
+        *display_settings_handle = reinterpret_cast<DisplaySettingsHandle>(new SharedPtrWrapper<libCZI::IDisplaySettings>{ display_settings });
+        return LibCZIApi_ErrorCode_OK;
+    }
+    catch (...)
+    {
+        return ErrorInfo::TranslateCurrentException(error_info);
+    }
+}

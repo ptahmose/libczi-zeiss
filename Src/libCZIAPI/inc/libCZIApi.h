@@ -942,5 +942,8 @@ EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_ClearDimBoundsDimension
 ///                                              or the array capacity was too small. Both outputs are left untouched.
 EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_Utility_GetValidDimensions(std::uint32_t dimensions_valid, std::uint32_t* dimensions, std::uint32_t dimensions_capacity, std::uint32_t* dimension_count, ErrorInfoInterop* error_info = nullptr);
 
+
+EXTERNALLIBCZIAPI_API(LibCZIApiErrorCode) libCZI_CziDocumentInfoGetDefaultDisplaySettings(CziReaderObjectHandle reader_object, DisplaySettingsHandle* display_settings_handle, ErrorInfoInterop* error_info = nullptr);
+
 // Utility functions end here
 // ****************************************************************************************************
